@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LiftCare V2 Demo</title>
+  <script src="js/permissions.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <p>Opening LiftCare V2 Dashboard...</p>
+  <script>window.location.replace(Auth.currentUser() ? Auth.homeForRole(Auth.role()) : (location.protocol === 'file:' ? 'login.html' : '/login.html'));</script>
+</body>
+</html>

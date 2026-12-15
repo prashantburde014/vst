@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Login - LiftCare</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="css/demo.css">
+  <script src="js/permissions.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/checklist_template.js"></script>
+  <script src="js/store.js"></script>
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <header class="login-heading">
+      <img src="assets/logo.jpg" alt="VTS LiftCare logo">
+      <h1>Sign in</h1>
+      <p>Enter your credentials or select a demo role below to fill the form.</p>
+    </header>
+    <form id="login-form">
+      <label for="demo-username">Username</label>
+      <input id="demo-username" required autocomplete="username" value="admin">
+      <label for="demo-password">Password</label>
+      <div class="login-password-field"><input id="demo-password" type="password" required autocomplete="current-password" value="admin123"><button id="password-toggle" class="password-toggle" type="button" aria-label="Show password" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></div>
+      <div id="login-error" class="login-error" role="alert"></div>
+      <button class="login-submit" type="submit">Sign in</button>
+    </form>
+    <section class="credential-list" aria-label="Demo credentials">
+      <div class="credential-heading"><strong>Quick credentials</strong><span>Click a role to fill the form</span></div>
+      <div id="credential-rows" class="credential-grid"></div>
+    </section>
+  </main>
+  <script>
+    Auth.showDemoNotice();
+    const usernameInput = document.getElementById('demo-username');
+    const passwordInput = document.getElementById('demo-password');
+    const users = Store.list('users').filter(user => user.username).sort((a, b) => a.role.localeCompare(b.role));
+    document.getElementById('credential-rows').innerHTML = users.map(user => `<button type="button" data-username="${user.username}" data-password="${user.password}" title="Fill ${user.role} credentials">${user.role}</button>`).join('');
+    document.querySelectorAll('#credential-rows button').forEach(button => button.addEventListener('click', () => {
+      usernameInput.value = button.dataset.username;
+      passwordInput.value = button.dataset.password;
+      document.getElementById('login-error').textContent = '';
+      document.querySelectorAll('#credential-rows button').forEach(item => item.classList.toggle('is-selected', item === button));
+      passwordInput.focus();
+    }));
+    document.querySelector('#credential-rows button[data-username="admin"]')?.classList.add('is-selected');
+    document.getElementById('password-toggle').addEventListener('click', event => {
+      const button = event.currentTarget;
+      const showing = passwordInput.type === 'password';
+      passwordInput.type = showing ? 'text' : 'password';
+      button.setAttribute('aria-pressed', String(showing));
+      button.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
+      button.querySelector('.material-symbols-outlined').textContent = showing ? 'visibility_off' : 'visibility';
+    });
+    document.getElementById('login-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const error = document.getElementById('login-error');
+      try {
+        const session = Auth.login(usernameInput.value, passwordInput.value);
+        location.replace(Auth.homeForRole(session.role));
+      } catch (loginError) {
+        error.textContent = loginError.message || 'Unable to start demo session.';
+      }
+    });
+    if (Auth.currentUser()) location.replace(Auth.homeForRole(Auth.role()));
+  </script>
+</body>
+</html>

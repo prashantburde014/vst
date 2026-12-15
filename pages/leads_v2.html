@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="en"><head>
+  <script src="../js/permissions.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>Auth.requireModule("leads");</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leads (V2) — LiftCare</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#4338CA',
+        'primary-soft': '#EEF2FF',
+        'teal': '#0F766E',
+        'on-teal': '#FFFFFF',
+        'teal-soft': '#CCFBF1',
+        'amber-chip-bg': '#FEF3C7',
+        'amber-chip-text': '#92400E',
+        'canvas': '#F4F3FF',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'on-surface': '#1E1B4B',
+        'on-surface-muted': '#475569',
+        'border': '#E2E8F0',
+        'kpi-cyan-bg': '#ECFEFF',
+        'kpi-cyan-icon': '#0891B2',
+        'kpi-indigo-bg': '#EEF2FF',
+        'kpi-indigo-icon': '#4F46E5',
+        'kpi-blue-bg': '#EFF6FF',
+        'kpi-blue-icon': '#2563EB',
+        'kpi-green-bg': '#ECFDF5',
+        'kpi-green-icon': '#059669',
+        'status-success-bg': '#DCFCE7',
+        'status-success-text': '#166534',
+        'status-warning-bg': '#FEF3C7',
+        'status-warning-text': '#92400E',
+        'status-danger-bg': '#FEE2E2',
+        'status-danger-text': '#991B1B',
+        'status-info-bg': '#DBEAFE',
+        'status-info-text': '#1E40AF',
+        'status-neutral-bg': '#F1F5F9',
+        'status-neutral-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-pad': '24px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+<link rel="stylesheet" href="../css/demo.css">
+  <style>
+    .lead-table tbody tr:last-child td { border-bottom:1px solid var(--vts-border); }
+    .lead-table thead th { border-bottom:1px solid var(--vts-border); }
+    #new-lead-v2 { max-width:720px; max-height:94vh; overflow:hidden; }
+    #new-lead-form-v2 { max-height:calc(94vh - 72px); overflow-y:auto; }
+    #new-lead-v2 > header { padding:16px 24px; }
+    #new-lead-form-v2 > footer { position:sticky; bottom:-16px; margin:0 -24px -16px; padding:14px 24px; background:#fff; }
+    @media(max-width:640px) { #new-lead-v2 { width:calc(100vw - 24px); } #new-lead-form-v2 .grid-cols-2, #new-lead-form-v2 .grid-cols-3 { grid-template-columns:1fr; } }
+  </style>
+  <script defer src="../js/checklist_template.js"></script>
+  <script defer src="../js/store.js"></script>
+  <script defer src="../js/demo.js"></script>
+</head>
+<body class="auth-pending bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside aria-label="Primary sidebar" class="w-60 shrink-0 bg-surface border-r border-border min-h-[1024px] flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="space-y-gutter-lg">
+        <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs"><img src="../assets/logo.jpg" alt="VTS LiftCare" class="h-9 w-auto object-contain rounded"></a>
+        <nav class="space-y-gutter-xs">
+          <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">home</span><span>Dashboard</span></a>
+          <a data-module="leads" href="leads_v2.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-body-md font-medium shadow-sm"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[18px]">groups</span><span>CRM &amp; Customers</span></span><span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+          <a data-module="quotations" href="quotations_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">description</span><span>Quotations</span></a>
+          <a data-module="projects" href="projects_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">engineering</span><span>Projects</span></a>
+          <a data-module="amc" href="amc_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>AMC &amp; Maintenance</span></a>
+          <a data-module="breakdowns" href="breakdowns_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">build</span><span>Service &amp; Breakdowns</span></a>
+          <a data-module="inventory" href="inventory_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Inventory</span></a>
+          <div class="hrm-nav-group"><button type="button" class="hrm-nav-heading" aria-expanded="false" aria-controls="hrm-nav-links"><span class="material-symbols-outlined">badge</span><span>HRM</span><span class="material-symbols-outlined hrm-nav-chevron" aria-hidden="true">expand_more</span></button><div id="hrm-nav-links" class="hrm-nav-links" hidden><a data-module="attendance_admin" href="attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">badge</span><span>Employees &amp; Attendance</span></a><a data-module="attendance_self" href="my_home_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">home</span><span>My Home</span></a><a data-module="attendance_self" href="my_attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">calendar_month</span><span>My Attendance</span></a><a data-module="attendance_self" href="my_leaves_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event_available</span><span>My Leaves</span></a><a data-module="attendance_self" href="my_holidays_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event</span><span>Holidays</span></a></div></div><a data-module="attendance_self" href="my_home_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">event_available</span><span>My Attendance</span></a>
+          <a data-module="reports" href="reports_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-border"><a data-module="settings" href="settings_custom_form_builder_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a></div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface border-b border-border px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md"><div class="relative"><span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2">search</span><input type="search" placeholder="Search leads, customers, lifts..." class="w-72 pl-9 pr-gutter-md py-gutter-sm rounded border border-border bg-surface-subtle font-body text-body-md"></div></div>
+        <div class="flex items-center gap-gutter-md"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDsxoyd8Ykzn--zt2KfMsSXDxBDphur2NGA8UnTaRBBZuG6xbttR2fjseIN93_x_oP5cX2iNYnz4v1H2H-eO42uY20FynyHJElClTwb3hM0c3h1YCG84oTQVEaV7gRvX3RvYIGrymidxnmZH9LsTHWUsjZ5dNbJaaz9AtaDBxGFqfMtZfiNyFNjcKL9assAuL_K08P1K9L8l8oAAQ3dbGZky09q6jo78HPjiHVzTnHTEqEvndXr" alt="Amit Kulkarni" class="w-9 h-9 rounded-full object-cover border border-border"></div>
+      </header>
+
+      <main class="flex-1 min-h-[calc(100vh-68px)] flex flex-col p-gutter-xl space-y-gutter-xl">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div><h1 class="font-title text-title-lg text-on-surface">CRM &amp; Customers</h1><p class="font-caption text-caption-sm text-on-surface-muted">Manage leads, customers, sites, and elevators</p></div>
+          <button type="button" onclick="openLeadModalV2()" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">add</span>New Lead</button>
+        </div>
+        <section class="grid grid-cols-3 gap-gutter-lg">
+          <article class="bg-kpi-indigo-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Total Leads</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">36</p><p class="font-caption text-caption-sm text-status-success-text mt-gutter-xs">▲ +12% this month</p></div><div class="w-10 h-10 rounded-full bg-kpi-indigo-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">group</span></div></article>
+          <article class="bg-kpi-cyan-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Pipeline Value</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">₹ 2.86 Cr</p><p class="font-caption text-caption-sm text-status-success-text mt-gutter-xs">▲ +18% vs last month</p></div><div class="w-10 h-10 rounded-full bg-kpi-cyan-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">currency_rupee</span></div></article>
+          <article class="bg-kpi-green-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Conversion Rate</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">24%</p><p class="font-caption text-caption-sm text-status-success-text mt-gutter-xs">▲ +6% vs last month</p></div><div class="w-10 h-10 rounded-full bg-kpi-green-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">emoji_events</span></div></article>
+        </section>
+
+        <section class="flex-1 min-h-[360px] flex flex-col bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-border flex flex-wrap items-center gap-gutter-sm">
+            <div class="relative min-w-[220px] flex-1"><span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2">search</span><input id="lead-search-filter" type="search" placeholder="Search leads, customers, mobile..." class="w-full pl-9 pr-gutter-md py-gutter-sm rounded border border-border bg-surface-subtle font-body text-body-md" aria-label="Search leads"></div>
+            <select id="lead-status-filter" aria-label="Filter by status" class="rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option value="">All statuses</option><option>New</option><option>Follow-up</option><option>Interested</option><option>Negotiation</option><option>Converted</option><option>Lost</option></select>
+            <select id="lead-source-filter" aria-label="Filter by source" class="rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option value="">All sources</option><option>Website</option><option>Referral</option><option>IndiaMART</option><option>Direct enquiry</option></select>
+            <label class="font-caption text-caption-sm text-on-surface-muted">Follow-up from <input id="lead-date-filter" type="date" aria-label="Filter follow-ups from date" class="ml-1 rounded border border-border px-gutter-sm py-gutter-xs font-body text-body-md"></label>
+            <button type="button" id="lead-filter-reset" class="px-gutter-md py-gutter-sm rounded border border-border text-on-surface-muted font-body text-body-md">Clear</button>
+          </header>
+
+          <div id="crm-panel-leads" class="crm-panel flex-1 min-h-0 overflow-auto">
+            <table class="lead-table w-full text-left border-collapse">
+              <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Lead ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Customer Name</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Mobile</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">City</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Requirement</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Source</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Follow-up</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Next Action</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Actions</th></tr></thead>
+              <tbody id="leads-tbody" class="divide-y divide-border">
+                <tr onclick="window.location.href=&#39;lead_details_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle transition-colors"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums underline">LD-1042</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Rajesh Deshmukh</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">+91 98221 44510</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Nagpur</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">New Installation</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Website</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td></tr>
+                <tr onclick="window.location.href=&#39;lead_details_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle transition-colors"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums underline">LD-1041</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Meera Joshi</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">+91 97650 88214</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Pune</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">AMC</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Referral</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Won</span></td></tr>
+                <tr onclick="window.location.href=&#39;lead_details_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle transition-colors"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums underline">LD-1040</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Vikramaditya Builders</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">+91 98204 11903</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Mumbai</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Modernization</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">IndiaMART</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Pending</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="crm-panel-customers" class="crm-panel hidden">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Customer</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">City</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Active Lifts</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">AMC Status</th></tr></thead>
+              <tbody class="divide-y divide-border">
+                <tr><td class="px-gutter-lg py-gutter-md font-body text-body-md font-medium">Sharma Heights Society</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Nagpur</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">2</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Active</span></td></tr>
+                <tr><td class="px-gutter-lg py-gutter-md font-body text-body-md font-medium">Kaveri Towers</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Bengaluru</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">4</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Renewal Due</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="crm-panel-sites" class="crm-panel hidden">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Site Name</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Location</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Floors</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Elevators</th></tr></thead>
+              <tbody class="divide-y divide-border">
+                <tr><td class="px-gutter-lg py-gutter-md font-body text-body-md font-medium">Sharma Heights</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Civil Lines, Nagpur</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">G + 7</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">LFT-0025, LFT-0026</td></tr>
+                <tr><td class="px-gutter-lg py-gutter-md font-body text-body-md font-medium">Prestige Residency</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Kothrud, Pune</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">G + 10</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">LFT-0018</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="crm-panel-elevators" class="crm-panel hidden">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Elevator ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Site</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Type</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th></tr></thead>
+              <tbody class="divide-y divide-border">
+                <tr onclick="window.location.href=&#39;elevator_detail_lft_0025_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium underline tabular-nums">LFT-0025</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Sharma Heights, Nagpur</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">8-Pax Passenger MRL</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">AMC Active</span></td></tr>
+                <tr onclick="window.location.href=&#39;elevator_detail_lft_0025_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium underline tabular-nums">LFT-0018</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Prestige Residency, Pune</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">10-Pax Passenger MRL</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">AMC Active</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="lead-followup-dialog" class="z-50 bg-surface border border-border rounded-md shadow-lg p-0 w-full max-w-md backdrop:bg-on-surface/40 backdrop:backdrop-blur-sm">
+    <form id="lead-followup-form" class="p-gutter-xl space-y-gutter-md">
+      <h2 class="font-title text-title-lg">Add follow-up</h2>
+      <label class="block font-caption text-caption-sm">Follow-up date<input name="date" type="date" required aria-label="Select follow-up date" class="mt-gutter-xs w-full rounded border border-border px-gutter-md py-gutter-sm"></label>
+      <label class="block font-caption text-caption-sm">Reason / next action<textarea name="reason" rows="3" required class="mt-gutter-xs w-full rounded border border-border px-gutter-md py-gutter-sm"></textarea></label>
+      <label class="block font-caption text-caption-sm">Lead status<select name="leadStatus" class="mt-gutter-xs w-full rounded border border-border px-gutter-md py-gutter-sm"><option>New</option><option>Follow-up</option><option>Interested</option><option>Negotiation</option><option>Converted</option><option>Lost</option></select></label>
+      <div class="flex justify-end gap-gutter-sm"><button type="button" onclick="document.getElementById('lead-followup-dialog').close()" class="px-gutter-md py-gutter-sm rounded border border-border">Cancel</button><button type="submit" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary">Save follow-up</button></div>
+    </form>
+  </dialog>
+  <dialog id="new-lead-v2" class="z-50 bg-surface border border-border rounded-md shadow-lg p-0 w-full backdrop:bg-on-surface/40 backdrop:backdrop-blur-sm">
+    <header class="flex items-start justify-between border-b border-border"><div><h2 id="lead-form-title" class="font-title text-title-lg">New Lead</h2><p class="mt-1 font-caption text-caption-sm text-on-surface-muted">Enter customer contact details, site location, and lift specifications.</p></div><button type="button" onclick="closeLeadModalV2()" aria-label="Close" class="w-8 h-8 rounded hover:bg-surface-subtle text-on-surface-muted flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">close</span></button></header>
+    <form id="new-lead-form-v2" onsubmit="event.preventDefault(); saveLeadV2();" class="px-gutter-xl py-gutter-lg space-y-gutter-md">
+      <div><label class="block font-caption text-caption-sm mb-gutter-xs">Customer Name *</label><input id="lead-name-v2" type="text" required placeholder="Enter customer name" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Mobile *</label><input id="lead-mobile-v2" type="tel" required placeholder="Enter mobile number" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">City *</label><input id="lead-city-v2" type="text" required placeholder="Enter city" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+      </div>
+      <div>
+        <label class="block font-caption text-caption-sm mb-gutter-xs" for="lead-address-v2">Site Address *</label>
+        <div class="flex items-stretch gap-gutter-sm">
+        <textarea id="lead-address-v2" required rows="2" placeholder="Enter site address" class="min-h-[64px] flex-1 resize-none rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></textarea>
+          <button id="detect-location-v2" type="button" class="shrink-0 inline-flex w-12 items-center justify-center rounded border border-border bg-surface text-primary hover:bg-primary-soft" aria-label="Detect my location" title="Detect my location"><span class="material-symbols-outlined text-[20px]">my_location</span></button>
+        </div>
+        <span id="lead-location-status-v2" class="block mt-gutter-xs font-caption text-caption-sm text-on-surface-muted" aria-live="polite">Location not detected</span>
+      </div>
+      <div class="grid grid-cols-3 gap-gutter-md">
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Floors / Stops</label><input id="lead-stops-v2" type="number" min="1" placeholder="Enter stops" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Capacity</label><input id="lead-capacity-v2" type="text" placeholder="e.g., 8 Pax" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Lift Type</label><select id="lead-lift-v2" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option value="">Select lift type</option><option>Passenger MRL</option><option>Hospital Lift</option><option>Goods Lift</option><option>Modernization</option></select></div>
+      </div>
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Requirement Type *</label><select id="lead-req-v2" required class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option value="" disabled selected>Select requirement</option><option>New Installation</option><option>AMC</option><option>Repair</option><option>Modernization</option></select></div>
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Lead Source *</label><select id="lead-source-v2" required class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option value="" disabled selected>Select source</option><option>Website</option><option>Referral</option><option>IndiaMART</option><option>Direct enquiry</option></select></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+        <div><label class="block font-caption text-caption-sm text-on-surface-muted mb-gutter-xs">Follow-up (Optional)</label><input id="lead-followup-v2" type="date" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+        <div><label class="block font-caption text-caption-sm text-on-surface-muted mb-gutter-xs">Follow-up reason / next action</label><input id="lead-next-action-v2" type="text" placeholder="e.g., Schedule site visit" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+        <div><label class="block font-caption text-caption-sm text-on-surface-muted mb-gutter-xs">Assigned salesperson</label><select id="lead-owner-v2" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></select></div>
+      </div>
+      <footer class="flex justify-end gap-gutter-sm pt-gutter-md border-t border-border"><button type="button" onclick="closeLeadModalV2()" class="px-gutter-lg py-gutter-sm rounded border border-border text-on-surface-muted font-body text-body-md">Cancel</button><button id="lead-form-submit" type="submit" class="px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium">Save Lead</button></footer>
+    </form>
+  </dialog>
+  <script>
+    function showCrmTab(name, btn) {
+      document.querySelectorAll('.crm-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('crm-panel-' + name).classList.remove('hidden');
+      document.querySelectorAll('.crm-tab').forEach(b => b.className = 'crm-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm');
+      btn.className = 'crm-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium';
+    }
+
+    function openLeadModalV2() {
+      document.getElementById('new-lead-v2').showModal();
+    }
+    document.getElementById('detect-location-v2')?.addEventListener('click', () => {
+      const status = document.getElementById('lead-location-status-v2');
+      if (!navigator.geolocation) { status.textContent = 'Location is not supported by this browser'; return; }
+      status.textContent = 'Detecting location…';
+      navigator.geolocation.getCurrentPosition(async position => {
+        document.getElementById('new-lead-v2').dataset.latitude = position.coords.latitude;
+        document.getElementById('new-lead-v2').dataset.longitude = position.coords.longitude;
+        status.textContent = 'Coordinates detected. Looking up address…';
+        try {
+          const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${position.coords.latitude}&lon=${position.coords.longitude}&zoom=18`, { headers: { Accept: 'application/json' } });
+          if (!response.ok) throw new Error('Reverse lookup failed');
+          const result = await response.json();
+          if (result.display_name) {
+            document.getElementById('lead-address-v2').value = result.display_name;
+            status.textContent = 'Address detected and filled';
+          } else throw new Error('Address unavailable');
+        } catch (error) {
+          status.textContent = `Detected: ${position.coords.latitude.toFixed(5)}, ${position.coords.longitude.toFixed(5)}`;
+        }
+      }, () => { status.textContent = 'Location permission denied or unavailable'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 });
+    });
+    function closeLeadModalV2() {
+      document.getElementById('new-lead-v2').close();
+      window.resetLeadFormMode?.();
+      if (window.location.hash === '#new') history.replaceState(null, '', window.location.pathname);
+    }
+    function saveLeadV2() {
+      const tbody = document.getElementById('leads-tbody');
+      const id = 'LD-' + (1043 + tbody.children.length - 3);
+      const name = document.getElementById('lead-name-v2').value.trim() || 'New Customer';
+      const mobile = document.getElementById('lead-mobile-v2').value.trim() || '+91 98220 00000';
+      const city = document.getElementById('lead-city-v2').value.trim() || 'Nagpur';
+      const req = document.getElementById('lead-req-v2').value;
+      const src = document.getElementById('lead-source-v2').value;
+      const customVals = Array.from(document.querySelectorAll('#lead-custom-fields-wrap .cf-input')).map(el => ({ label: el.dataset.cfLabel, value: el.value || '—' }));
+      localStorage.setItem('liftcare_v2_saved_lead_custom', JSON.stringify(customVals));
+      const tr = document.createElement('tr');
+      tr.className = 'cursor-pointer hover:bg-surface-subtle transition-colors';
+      tr.onclick = function() { window.location.href = 'lead_details_v2.html'; };
+      tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums underline">${id}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${name}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">${mobile}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${city}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${req}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">${src}</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td>`;
+      tbody.prepend(tr);
+      document.getElementById('new-lead-form-v2').reset();
+      closeLeadModalV2();
+    }
+    if (window.location.hash === '#new') openLeadModalV2();
+  </script>
+
+
+</body></html>

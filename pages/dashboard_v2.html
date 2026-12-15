@@ -1,0 +1,381 @@
+<!DOCTYPE html><html lang="en"><head>
+  <script src="../js/permissions.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>Auth.requireModule("dashboard");</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard (V2) — LiftCare</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#4338CA',
+        'primary-soft': '#EEF2FF',
+        'teal': '#0F766E',
+        'on-teal': '#FFFFFF',
+        'teal-soft': '#CCFBF1',
+        'amber-chip-bg': '#FEF3C7',
+        'amber-chip-text': '#92400E',
+        'canvas': '#F4F3FF',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'on-surface': '#1E1B4B',
+        'on-surface-muted': '#475569',
+        'border': '#E2E8F0',
+        'kpi-cyan-bg': '#ECFEFF',
+        'kpi-cyan-icon': '#0891B2',
+        'kpi-indigo-bg': '#EEF2FF',
+        'kpi-indigo-icon': '#4F46E5',
+        'kpi-blue-bg': '#EFF6FF',
+        'kpi-blue-icon': '#2563EB',
+        'kpi-green-bg': '#ECFDF5',
+        'kpi-green-icon': '#059669',
+        'status-success-bg': '#DCFCE7',
+        'status-success-text': '#166534',
+        'status-warning-bg': '#FEF3C7',
+        'status-warning-text': '#92400E',
+        'status-danger-bg': '#FEE2E2',
+        'status-danger-text': '#991B1B',
+        'status-info-bg': '#DBEAFE',
+        'status-info-text': '#1E40AF',
+        'status-neutral-bg': '#F1F5F9',
+        'status-neutral-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-pad': '24px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    #admin-dashboard { max-width: 1440px; }
+    #admin-dashboard > section:nth-of-type(n+3) { display: none; }
+    #admin-dashboard > section:first-of-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #admin-dashboard .bg-kpi-indigo-bg, #admin-dashboard .bg-kpi-cyan-bg, #admin-dashboard .bg-kpi-blue-bg, #admin-dashboard .bg-kpi-green-bg { background: #ffffff !important; }
+    #admin-dashboard .bg-kpi-indigo-icon, #admin-dashboard .bg-kpi-blue-icon { background: #c9151d !important; }
+    #admin-dashboard .bg-kpi-cyan-icon { background: #252525 !important; }
+    #admin-dashboard .bg-kpi-green-icon { background: #3f6b55 !important; }
+    .bg-primary { background: #c9151d !important; }
+    .text-primary { color: #a81017 !important; }
+    .bg-primary-soft { background: #fbe9e9 !important; }
+    #admin-dashboard svg rect[fill="#4F46E5"], #admin-dashboard svg path[stroke="#4F46E5"], #admin-dashboard svg circle[fill="#4F46E5"] { fill: #c9151d !important; stroke: #c9151d !important; }
+    #admin-dashboard svg rect[fill="#10B981"] { fill: #3f6b55 !important; }
+    .brand-logo { display: flex !important; align-items: center; gap: 10px; }
+    .brand-logo img { width: 150px; height: 64px; object-fit: contain; }
+    aside > div:first-child > a:not(.brand-logo) { display: none !important; }
+    @media (max-width: 900px) { #admin-dashboard > section:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { #admin-dashboard > section:first-of-type { grid-template-columns: 1fr; } }
+  </style>
+<link rel="stylesheet" href="../css/demo.css">
+  <script defer src="../js/checklist_template.js"></script>
+  <script defer src="../js/store.js"></script>
+  <script defer src="../js/demo.js"></script>
+</head>
+<body class="auth-pending bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside aria-label="Primary sidebar" class="w-60 shrink-0 bg-surface border-r border-border min-h-[1024px] flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="space-y-gutter-lg">
+        <a class="brand-logo" href="dashboard_v2.html"><img src="../assets/logo.jpg" alt="VTS Vertistep Parkon Private Limited"></a>
+        <nav aria-label="Primary navigation" class="space-y-gutter-xs">
+          <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-body-md font-medium shadow-sm"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[18px]">home</span><span>Dashboard</span></span><span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+          <a data-module="leads" href="leads_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">groups</span><span>CRM &amp; Customers</span></a>
+          <a data-module="quotations" href="quotations_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">description</span><span>Quotations</span></a>
+          <a data-module="projects" href="projects_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">engineering</span><span>Projects</span></a>
+          <a data-module="amc" href="amc_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>AMC &amp; Maintenance</span></a>
+          <a data-module="breakdowns" href="breakdowns_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">build</span><span>Service &amp; Breakdowns</span></a>
+          <a data-module="inventory" href="inventory_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Inventory</span></a>
+          <div class="hrm-nav-group"><button type="button" class="hrm-nav-heading" aria-expanded="false" aria-controls="hrm-nav-links"><span class="material-symbols-outlined">badge</span><span>HRM</span><span class="material-symbols-outlined hrm-nav-chevron" aria-hidden="true">expand_more</span></button><div id="hrm-nav-links" class="hrm-nav-links" hidden><a data-module="attendance_admin" href="attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">badge</span><span>Employees &amp; Attendance</span></a><a data-module="attendance_self" href="my_home_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">home</span><span>My Home</span></a><a data-module="attendance_self" href="my_attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">calendar_month</span><span>My Attendance</span></a><a data-module="attendance_self" href="my_leaves_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event_available</span><span>My Leaves</span></a><a data-module="attendance_self" href="my_holidays_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event</span><span>Holidays</span></a></div></div><a data-module="attendance_self" href="my_home_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">event_available</span><span>My Attendance</span></a>
+          <a data-module="reports" href="reports_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-border"><a data-module="settings" id="nav-settings-link" href="settings_custom_form_builder_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a></div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface border-b border-border px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <div class="relative">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2">search</span>
+            <input type="search" placeholder="Search lifts, jobs, customers..." class="w-64 pl-9 pr-gutter-md py-gutter-sm rounded border border-border bg-surface-subtle font-body text-body-md">
+          </div>
+        </div>
+          <div class="flex items-center gap-gutter-md">
+            <div class="notification-wrap">
+              <button id="notification-button" type="button" class="notification-button" aria-label="Open notifications" aria-expanded="false"><span class="material-symbols-outlined">notifications</span><span class="notification-count">3</span></button>
+              <div id="notification-menu" class="notification-menu" hidden>
+                <div class="notification-heading"><strong>Notifications</strong><span>3 unread</span></div>
+                <a data-module="breakdowns" href="breakdowns_v2.html"><span class="material-symbols-outlined text-status-danger-text">warning</span><span><strong>Emergency breakdown</strong><small>LFT-0025 · Passenger trapped</small></span></a>
+                <a data-module="amc" href="amc_v2.html"><span class="material-symbols-outlined text-status-warning-text">event</span><span><strong>AMC renewal due</strong><small>Kaveri Towers · 15 Dec</small></span></a>
+                <a data-module="reports" href="reports_v2.html"><span class="material-symbols-outlined text-primary">assignment</span><span><strong>Daily report pending</strong><small>Sharma Heights project</small></span></a>
+              </div>
+            </div>
+          </div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl space-y-gutter-xl">
+        <!-- ADMIN DASHBOARD -->
+        <div id="admin-dashboard" class="space-y-gutter-xl">
+          <div class="flex items-center justify-between">
+            <div><h1 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Admin Dashboard</h1><p class="font-caption text-caption-sm text-on-surface-muted">Overview of sales, projects, maintenance, and service operations</p></div>
+            <div class="flex flex-wrap justify-end gap-gutter-sm"><button id="superadmin-reset-button" type="button" class="hidden px-gutter-md py-gutter-xs rounded border border-status-danger-text bg-status-danger-bg text-status-danger-text font-caption text-caption-sm font-medium">Clear demo data (keep login)</button></div>
+          </div>
+
+          <section aria-label="Admin Summary KPIs" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-gutter-md">
+            <a data-module="leads" href="leads_v2.html" class="bg-kpi-indigo-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm hover:border-primary"><div class="min-w-0"><p class="font-caption text-caption-sm text-on-surface-muted">Total Leads</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">36</p></div><div class="w-9 h-9 shrink-0 rounded-full bg-kpi-indigo-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">groups</span></div></a>
+            <a data-module="quotations" href="quotations_v2.html" class="bg-kpi-cyan-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm hover:border-primary"><div class="min-w-0"><p class="font-caption text-caption-sm text-on-surface-muted">Pending Quotes</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">9</p></div><div class="w-9 h-9 shrink-0 rounded-full bg-kpi-cyan-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">description</span></div></a>
+            <a data-module="projects" href="projects_v2.html" class="bg-kpi-blue-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm hover:border-primary"><div class="min-w-0"><p class="font-caption text-caption-sm text-on-surface-muted">Active Projects</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">12</p></div><div class="w-9 h-9 shrink-0 rounded-full bg-kpi-blue-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">engineering</span></div></a>
+            <a data-module="amc" href="amc_v2.html" class="bg-kpi-green-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm hover:border-primary"><div class="min-w-0"><p class="font-caption text-caption-sm text-on-surface-muted">Active AMC</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">184</p></div><div class="w-9 h-9 shrink-0 rounded-full bg-kpi-green-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">verified_user</span></div></a>
+            <a data-module="breakdowns" href="breakdowns_v2.html" class="bg-surface rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm hover:border-primary"><div class="min-w-0"><p class="font-caption text-caption-sm text-on-surface-muted">Open Breakdowns</p><p class="font-title text-title-lg text-status-danger-text tabular-nums mt-gutter-xs">5</p></div><div class="w-9 h-9 shrink-0 rounded-full bg-status-danger-text text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">build</span></div></a>
+            <a data-module="amc" href="amc_v2.html" class="bg-surface rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm hover:border-primary"><div class="min-w-0"><p class="font-caption text-caption-sm text-on-surface-muted">PM Visits Due</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">14</p></div><div class="w-9 h-9 shrink-0 rounded-full bg-primary text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">calendar_month</span></div></a>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+            <article class="bg-surface rounded-md border border-border p-gutter-xl shadow-sm">
+              <div class="flex items-center justify-between mb-gutter-md">
+                <div><h2 class="font-body text-body-md font-semibold">Monthly Leads vs Converted</h2><p class="font-caption text-caption-sm text-on-surface-muted">Last 4 months</p></div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">24.8% Conv.</span>
+              </div>
+              <svg viewBox="0 0 400 140" class="w-full h-36" role="img" aria-label="Leads vs Converted chart">
+                <line x1="20" y1="110" x2="380" y2="110" stroke="#E2E8F0"></line>
+                <rect x="35" y="45" width="18" height="65" rx="3" fill="#4F46E5"></rect><rect x="57" y="88" width="18" height="22" rx="3" fill="#10B981"></rect>
+                <rect x="125" y="38" width="18" height="72" rx="3" fill="#4F46E5"></rect><rect x="147" y="82" width="18" height="28" rx="3" fill="#10B981"></rect>
+                <rect x="215" y="30" width="18" height="80" rx="3" fill="#4F46E5"></rect><rect x="237" y="76" width="18" height="34" rx="3" fill="#10B981"></rect>
+                <rect x="305" y="22" width="18" height="88" rx="3" fill="#4F46E5"></rect><rect x="327" y="68" width="18" height="42" rx="3" fill="#10B981"></rect>
+                <text x="42" y="130" fill="#64748B" font-size="11">Sep</text><text x="132" y="130" fill="#64748B" font-size="11">Oct</text><text x="222" y="130" fill="#64748B" font-size="11">Nov</text><text x="312" y="130" fill="#0F172A" font-size="11" font-weight="600">Dec</text>
+              </svg>
+            </article>
+
+            <article class="bg-surface rounded-md border border-border p-gutter-xl shadow-sm">
+              <div class="flex items-center justify-between mb-gutter-md">
+                <div><h2 class="font-body text-body-md font-semibold">Monthly Revenue vs Expenses</h2><p class="font-caption text-caption-sm text-on-surface-muted">₹ in Lakhs</p></div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">₹ 28.4L Net</span>
+              </div>
+              <svg viewBox="0 0 400 140" class="w-full h-36" role="img" aria-label="Revenue vs Expenses chart">
+                <line x1="20" y1="110" x2="380" y2="110" stroke="#E2E8F0"></line>
+                <path d="M 40 85 L 150 68 L 260 52 L 360 32" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linecap="round"></path>
+                <path d="M 40 96 L 150 88 L 260 82 L 360 74" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 4"></path>
+                <circle cx="360" cy="32" r="4" fill="#4F46E5"></circle><circle cx="360" cy="74" r="4" fill="#94A3B8"></circle>
+                <text x="34" y="130" fill="#64748B" font-size="11">Sep</text><text x="144" y="130" fill="#64748B" font-size="11">Oct</text><text x="254" y="130" fill="#64748B" font-size="11">Nov</text><text x="352" y="130" fill="#0F172A" font-size="11" font-weight="600">Dec</text>
+              </svg>
+            </article>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+            <article class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm space-y-gutter-md">
+              <h2 class="font-body text-body-md font-semibold">Breakdown Ticket Status</h2>
+              <div class="space-y-gutter-sm">
+                <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>Pending (2)</span><span>17%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-status-danger-text" style="width:17%"></div></div></div>
+                <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>In Progress (3)</span><span>25%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-status-warning-text" style="width:25%"></div></div></div>
+                <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>Resolved Today (7)</span><span>58%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-status-success-text" style="width:58%"></div></div></div>
+              </div>
+            </article>
+
+            <article class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm space-y-gutter-md">
+              <h2 class="font-body text-body-md font-semibold">PM Completed vs Pending</h2>
+              <div class="space-y-gutter-sm">
+                <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>Completed (42)</span><span>75%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-primary" style="width:75%"></div></div></div>
+                <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>Pending / Due (14)</span><span>25%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-kpi-cyan-icon" style="width:25%"></div></div></div>
+              </div>
+            </article>
+
+            <article class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm space-y-gutter-md">
+              <h2 class="font-body text-body-md font-semibold">Employee Attendance Overview</h2>
+              <div class="space-y-gutter-sm">
+                <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>Present (18)</span><span>82%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-status-success-text" style="width:82%"></div></div></div>
+                <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>Late / Field (3)</span><span>14%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-status-warning-text" style="width:14%"></div></div></div>
+                <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>On Leave (1)</span><span>4%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-on-surface-muted" style="width:4%"></div></div></div>
+              </div>
+            </article>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+            <article class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+              <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between"><h2 class="font-body text-body-md font-semibold">Today&#39;s Priority Tasks</h2><a data-module="breakdowns" href="breakdowns_v2.html" class="font-caption text-caption-sm text-primary font-medium">View All ›</a></header>
+              <ul class="divide-y divide-border">
+                <li class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm"><div><a data-module="breakdowns" href="breakdowns_v2.html" class="font-body text-body-md font-medium text-primary hover:underline">Emergency rescue — LFT-0025</a><p class="font-caption text-caption-sm text-on-surface-muted">Sharma Heights · Passenger trapped</p></div><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-danger-bg text-status-danger-text font-caption text-caption-sm">Urgent</span></li>
+                <li class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm"><div><a href="lead_details_v2.html" class="font-body text-body-md font-medium text-primary hover:underline">Follow up quote — Rajesh Deshmukh</a><p class="font-caption text-caption-sm text-on-surface-muted">LD-1042 · Sales: Priya Nair</p></div><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Due Today</span></li>
+              </ul>
+            </article>
+
+            <article class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+              <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between"><h2 class="font-body text-body-md font-semibold">Recent Breakdown Tickets</h2><a data-module="breakdowns" href="breakdowns_v2.html" class="font-caption text-caption-sm text-primary font-medium">View All ›</a></header>
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Ticket</th><th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Lift</th><th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Status</th></tr></thead>
+                <tbody class="divide-y divide-border">
+                  <tr><td class="px-gutter-lg py-gutter-sm font-body text-body-md text-primary font-medium tabular-nums">BRK-884</td><td class="px-gutter-lg py-gutter-sm font-body text-body-md tabular-nums">LFT-0025</td><td class="px-gutter-lg py-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-danger-bg text-status-danger-text font-caption text-caption-sm">Emergency</span></td></tr>
+                  <tr><td class="px-gutter-lg py-gutter-sm font-body text-body-md text-primary font-medium tabular-nums">BRK-883</td><td class="px-gutter-lg py-gutter-sm font-body text-body-md tabular-nums">LFT-0018</td><td class="px-gutter-lg py-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td></tr>
+                </tbody>
+              </table>
+            </article>
+
+            <article class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+              <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between"><h2 class="font-body text-body-md font-semibold">Upcoming AMC Renewals</h2><a data-module="amc" href="amc_v2.html" class="font-caption text-caption-sm text-primary font-medium">View All ›</a></header>
+              <table class="w-full text-left border-collapse">
+                <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Customer</th><th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Due</th><th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Amount</th></tr></thead>
+                <tbody class="divide-y divide-border">
+                  <tr><td class="px-gutter-lg py-gutter-sm font-body text-body-md">Kaveri Towers</td><td class="px-gutter-lg py-gutter-sm font-body text-body-md text-status-warning-text tabular-nums">15 Dec</td><td class="px-gutter-lg py-gutter-sm font-body text-body-md tabular-nums">₹ 64,000</td></tr>
+                  <tr><td class="px-gutter-lg py-gutter-sm font-body text-body-md">Anand Arcade</td><td class="px-gutter-lg py-gutter-sm font-body text-body-md text-status-danger-text tabular-nums">Expired</td><td class="px-gutter-lg py-gutter-sm font-body text-body-md tabular-nums">₹ 38,000</td></tr>
+                </tbody>
+              </table>
+            </article>
+          </section>
+        </div>
+
+        <!-- EMPLOYEE DASHBOARD -->
+        <div id="employee-dashboard" class="hidden space-y-gutter-xl">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div>
+              <h1 id="emp-dash-title" class="font-title text-title-lg text-on-surface">My Workspace — Sales</h1>
+              <p class="font-caption text-caption-sm text-on-surface-muted">Showing only your permitted tasks and personal metrics</p>
+            </div>
+            <span class="px-gutter-md py-gutter-xs rounded-full bg-primary-soft text-primary font-caption text-caption-sm font-medium">Employee Access · Form Builder Hidden</span>
+          </div>
+
+          <section class="grid grid-cols-1 md:grid-cols-4 gap-gutter-lg">
+            <article class="bg-kpi-indigo-bg rounded-md border border-border p-gutter-lg"><p class="font-caption text-caption-sm text-on-surface-muted">My Assigned Jobs</p><p id="emp-kpi-assigned" class="font-title text-title-lg tabular-nums mt-gutter-xs">8</p></article>
+            <article class="bg-kpi-green-bg rounded-md border border-border p-gutter-lg"><p class="font-caption text-caption-sm text-on-surface-muted">My Completed Jobs</p><p id="emp-kpi-completed" class="font-title text-title-lg tabular-nums mt-gutter-xs">5</p></article>
+            <article class="bg-kpi-cyan-bg rounded-md border border-border p-gutter-lg"><p class="font-caption text-caption-sm text-on-surface-muted">My Pending Jobs</p><p id="emp-kpi-pending" class="font-title text-title-lg tabular-nums mt-gutter-xs">3</p></article>
+            <article class="bg-kpi-blue-bg rounded-md border border-border p-gutter-lg"><p class="font-caption text-caption-sm text-on-surface-muted">My Attendance</p><p id="emp-kpi-att" class="font-title text-title-lg tabular-nums mt-gutter-xs">96%</p></article>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+            <article class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm">
+              <h2 class="font-body text-body-md font-semibold mb-gutter-md">Weekly Completed Jobs</h2>
+              <svg viewBox="0 0 260 110" class="w-full h-28"><line x1="10" y1="88" x2="250" y2="88" stroke="#E2E8F0"></line><rect x="20" y="45" width="22" height="43" rx="3" fill="#4F46E5"></rect><rect x="65" y="30" width="22" height="58" rx="3" fill="#4F46E5"></rect><rect x="110" y="52" width="22" height="36" rx="3" fill="#4F46E5"></rect><rect x="155" y="24" width="22" height="64" rx="3" fill="#4F46E5"></rect><rect x="200" y="38" width="22" height="50" rx="3" fill="#10B981"></rect><text x="22" y="104" fill="#64748B" font-size="10">Mon</text><text x="67" y="104" fill="#64748B" font-size="10">Tue</text><text x="112" y="104" fill="#64748B" font-size="10">Wed</text><text x="157" y="104" fill="#64748B" font-size="10">Thu</text><text x="202" y="104" fill="#0F172A" font-size="10">Fri</text></svg>
+            </article>
+            <article class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm space-y-gutter-md">
+              <h2 class="font-body text-body-md font-semibold">Assigned vs Completed</h2>
+              <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>Completed</span><span>63%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-status-success-text" style="width:63%"></div></div></div>
+              <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>Pending</span><span>37%</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-status-warning-text" style="width:37%"></div></div></div>
+            </article>
+            <article class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm space-y-gutter-md">
+              <h2 class="font-body text-body-md font-semibold">Monthly Attendance</h2>
+              <div><div class="flex justify-between font-caption text-caption-sm mb-1"><span>On-time Check-ins</span><span>22 / 23 days</span></div><div class="h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-primary" style="width:96%"></div></div></div>
+              <a data-module="attendance_self" href="my_home_v2.html" class="inline-block font-caption text-caption-sm text-primary hover:underline">Open My Attendance ›</a>
+            </article>
+          </section>
+
+          <section id="emp-role-panel" class="bg-surface rounded-md border border-border shadow-sm overflow-hidden"></section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const ROLE_DATA = {
+      Sales: {
+        kpis: ['12', '7', '5', '96%'],
+        heading: 'Sales — My Leads, Follow-ups & Quotations',
+        cta: { label: '+ New Lead (Employee Form)', href: 'leads_v2.html#new' },
+        rows: [
+          ['LD-1042 · Rajesh Deshmukh', 'Follow-up scheduled today', 'In Progress'],
+          ['QT-2048 · Lotus Corporate Park', 'Quotation sent · ₹ 18,50,000', 'Sent'],
+          ['LD-1040 · Vikramaditya Builders', 'Site survey pending', 'Pending']
+        ]
+      },
+      Technician: {
+        kpis: ['6', '4', '2', '100%'],
+        heading: 'Technician — My Assigned Jobs, Breakdowns & PM Visits',
+        cta: { label: 'Open Mobile Job Sheet', href: 'technician_app_today_v2.html' },
+        rows: [
+          ['BRK-884 · LFT-0025 (Sharma Heights)', 'Emergency breakdown · Door sensor', 'Urgent'],
+          ['PM-219 · LFT-0018 (Prestige Residency)', 'Monthly PM checklist due', 'In Progress'],
+          ['FS-104 · LFT-0042 (Anand Arcade)', 'Cabin light replacement', 'Done']
+        ]
+      },
+      Accounts: {
+        kpis: ['14', '10', '4', '98%'],
+        heading: 'Accounts — Invoices, Payments & Pending Amounts',
+        cta: { label: 'View AMC Billing', href: 'amc_v2.html' },
+        rows: [
+          ['INV-908 · Lotus Corporate Park', '₹ 5,55,000 advance received', 'Paid'],
+          ['INV-907 · Kaveri Towers', 'AMC renewal ₹ 64,000 due 15 Dec', 'Pending'],
+          ['INV-904 · Anand Arcade', 'Overdue AMC ₹ 38,000', 'Overdue']
+        ]
+      },
+      Supervisor: {
+        kpis: ['19', '13', '6', '95%'],
+        heading: 'Supervisor — Team Jobs, Pending Approvals & Service SLA',
+        cta: { label: 'Manage Breakdowns', href: 'breakdowns_v2.html' },
+        rows: [
+          ['Rohan Patil · BRK-884', 'Emergency dispatch active', 'Active'],
+          ['Suresh Verma · PM-221', 'Completion report awaiting approval', 'Pending Approval'],
+          ['Team SLA Performance', '96.5% on-time PM completion', 'On Track']
+        ]
+      }
+    };
+
+    function setDashMode(mode) {
+      const isAdmin = mode === 'admin';
+      document.getElementById('admin-dashboard').classList.toggle('hidden', !isAdmin);
+      document.getElementById('employee-dashboard').classList.toggle('hidden', isAdmin);
+      document.getElementById('emp-role-select').classList.toggle('hidden', isAdmin);
+      document.getElementById('nav-settings-link').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btn-mode-admin').className = isAdmin ? 'px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium' : 'px-gutter-md py-gutter-xs rounded text-on-surface-muted font-caption text-caption-sm';
+      document.getElementById('btn-mode-emp').className = !isAdmin ? 'px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium' : 'px-gutter-md py-gutter-xs rounded text-on-surface-muted font-caption text-caption-sm';
+      if (!isAdmin) setEmpRole(document.getElementById('emp-role-select').value);
+    }
+
+    function setEmpRole(role) {
+      const d = ROLE_DATA[role] || ROLE_DATA.Sales;
+      document.getElementById('emp-dash-title').textContent = 'My Workspace — ' + role;
+      document.getElementById('emp-kpi-assigned').textContent = d.kpis[0];
+      document.getElementById('emp-kpi-completed').textContent = d.kpis[1];
+      document.getElementById('emp-kpi-pending').textContent = d.kpis[2];
+      document.getElementById('emp-kpi-att').textContent = d.kpis[3];
+      document.getElementById('emp-role-panel').innerHTML = `
+        <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between">
+          <h2 class="font-body text-body-md font-semibold">${d.heading}</h2>
+          <a href="${d.cta.href}" class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium">${d.cta.label}</a>
+        </header>
+        <ul class="divide-y divide-border">${d.rows.map(r => `<li class="px-gutter-lg py-gutter-md flex items-center justify-between"><div><p class="font-body text-body-md font-medium">${r[0]}</p><p class="font-caption text-caption-sm text-on-surface-muted">${r[1]}</p></div><span class="px-gutter-sm py-gutter-xs rounded-full bg-surface-subtle border border-border font-caption text-caption-sm">${r[2]}</span></li>`).join('')}</ul>`;
+    }
+  </script>
+
+
+</body></html>

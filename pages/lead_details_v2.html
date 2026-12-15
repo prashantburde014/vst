@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head>
+  <script src="../js/permissions.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>Auth.requireModule("leads");</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lead Details (V2) — LiftCare</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#4338CA',
+        'primary-soft': '#EEF2FF',
+        'teal': '#0F766E',
+        'on-teal': '#FFFFFF',
+        'teal-soft': '#CCFBF1',
+        'amber-chip-bg': '#FEF3C7',
+        'amber-chip-text': '#92400E',
+        'canvas': '#F4F3FF',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'on-surface': '#1E1B4B',
+        'on-surface-muted': '#475569',
+        'border': '#E2E8F0',
+        'kpi-cyan-bg': '#ECFEFF',
+        'kpi-cyan-icon': '#0891B2',
+        'kpi-indigo-bg': '#EEF2FF',
+        'kpi-indigo-icon': '#4F46E5',
+        'kpi-blue-bg': '#EFF6FF',
+        'kpi-blue-icon': '#2563EB',
+        'kpi-green-bg': '#ECFDF5',
+        'kpi-green-icon': '#059669',
+        'status-success-bg': '#DCFCE7',
+        'status-success-text': '#166534',
+        'status-warning-bg': '#FEF3C7',
+        'status-warning-text': '#92400E',
+        'status-danger-bg': '#FEE2E2',
+        'status-danger-text': '#991B1B',
+        'status-info-bg': '#DBEAFE',
+        'status-info-text': '#1E40AF',
+        'status-neutral-bg': '#F1F5F9',
+        'status-neutral-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-pad': '24px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+<link rel="stylesheet" href="../css/demo.css">
+  <script defer src="../js/checklist_template.js"></script>
+  <script defer src="../js/store.js"></script>
+  <script defer src="../js/demo.js"></script>
+</head>
+<body class="auth-pending bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside aria-label="Primary sidebar" class="hidden lg:flex w-60 shrink-0 bg-surface border-r border-border min-h-[1024px] flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="space-y-gutter-lg">
+        <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs"><img src="../assets/logo.jpg" alt="VTS LiftCare" class="h-9 w-auto object-contain rounded"></a>
+        <nav class="space-y-gutter-xs">
+          <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">home</span><span>Dashboard</span></a>
+          <a data-module="leads" href="leads_v2.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-body-md font-medium shadow-sm"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[18px]">groups</span><span>CRM &amp; Customers</span></span><span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+          <a data-module="quotations" href="quotations_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">description</span><span>Quotations</span></a>
+          <a data-module="projects" href="projects_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">engineering</span><span>Projects</span></a>
+          <a data-module="amc" href="amc_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>AMC &amp; Maintenance</span></a>
+          <a data-module="breakdowns" href="breakdowns_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">build</span><span>Service &amp; Breakdowns</span></a>
+          <a data-module="inventory" href="inventory_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Inventory</span></a>
+          <div class="hrm-nav-group"><button type="button" class="hrm-nav-heading" aria-expanded="false" aria-controls="hrm-nav-links"><span class="material-symbols-outlined">badge</span><span>HRM</span><span class="material-symbols-outlined hrm-nav-chevron" aria-hidden="true">expand_more</span></button><div id="hrm-nav-links" class="hrm-nav-links" hidden><a data-module="attendance_admin" href="attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">badge</span><span>Employees &amp; Attendance</span></a><a data-module="attendance_self" href="my_home_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">home</span><span>My Home</span></a><a data-module="attendance_self" href="my_attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">calendar_month</span><span>My Attendance</span></a><a data-module="attendance_self" href="my_leaves_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event_available</span><span>My Leaves</span></a><a data-module="attendance_self" href="my_holidays_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event</span><span>Holidays</span></a></div></div><a data-module="attendance_self" href="my_home_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">event_available</span><span>My Attendance</span></a>
+          <a data-module="reports" href="reports_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-border"><a data-module="settings" href="settings_custom_form_builder_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a></div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface border-b border-border px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-lg">
+        <a data-module="leads" href="leads_v2.html" class="inline-flex items-center gap-gutter-xs font-body text-body-md text-primary hover:underline"><span class="material-symbols-outlined text-[18px]">arrow_back</span>Back to CRM &amp; Customers</a>
+        <div class="flex items-center gap-gutter-md"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDsxoyd8Ykzn--zt2KfMsSXDxBDphur2NGA8UnTaRBBZuG6xbttR2fjseIN93_x_oP5cX2iNYnz4v1H2H-eO42uY20FynyHJElClTwb3hM0c3h1YCG84oTQVEaV7gRvX3RvYIGrymidxnmZH9LsTHWUsjZ5dNbJaaz9AtaDBxGFqfMtZfiNyFNjcKL9assAuL_K08P1K9L8l8oAAQ3dbGZky09q6jo78HPjiHVzTnHTEqEvndXr" alt="Amit Kulkarni" class="w-9 h-9 rounded-full object-cover border border-border"></div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl space-y-gutter-xl">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <p class="font-caption text-caption-sm text-on-surface-muted">Leads / LD-1042</p>
+            <div class="flex items-center gap-gutter-md mt-gutter-xs">
+              <h1 class="font-title text-title-lg text-on-surface">Rajesh Deshmukh</h1>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm font-medium">In Progress</span>
+            </div>
+          </div>
+          <a href="quotations_v2.html#new" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">description</span>Create Quotation</a>
+        </div>
+
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-gutter-lg">
+          <article class="bg-surface rounded-md border border-border p-gutter-lg"><p class="font-caption text-caption-sm text-on-surface-muted">Mobile</p><p class="font-body text-body-md font-medium tabular-nums mt-gutter-xs">+91 98221 44510</p></article>
+          <article class="bg-surface rounded-md border border-border p-gutter-lg"><p class="font-caption text-caption-sm text-on-surface-muted">City</p><p class="font-body text-body-md font-medium mt-gutter-xs">Nagpur</p></article>
+          <article class="bg-surface rounded-md border border-border p-gutter-lg"><p class="font-caption text-caption-sm text-on-surface-muted">Requirement</p><p class="font-body text-body-md font-medium mt-gutter-xs">New Installation</p></article>
+          <article class="bg-surface rounded-md border border-border p-gutter-lg"><p class="font-caption text-caption-sm text-on-surface-muted">Estimated Value</p><p class="font-body text-body-md font-medium tabular-nums mt-gutter-xs">₹ 16,50,000</p></article>
+        </section>
+
+        <section class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-border flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" onclick="showLeadTab(&#39;overview&#39;, this)" class="lead-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium">Overview</button>
+            <button type="button" onclick="showLeadTab(&#39;followups&#39;, this)" class="lead-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Follow-ups</button>
+            <button type="button" onclick="showLeadTab(&#39;quotations&#39;, this)" class="lead-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Quotations</button>
+          </header>
+
+          <div id="tab-overview" class="lead-panel p-gutter-xl grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
+            <div class="space-y-gutter-md">
+              <h2 class="font-body text-body-md font-semibold text-on-surface">Site &amp; Lift Requirements</h2>
+              <dl class="space-y-gutter-sm">
+                <div class="flex justify-between py-gutter-xs border-b border-border"><dt class="font-caption text-caption-sm text-on-surface-muted">Site Address</dt><dd id="lead-detail-address" class="font-body text-body-md text-right">—</dd></div>
+                <div class="flex justify-between py-gutter-xs border-b border-border"><dt class="font-caption text-caption-sm text-on-surface-muted">Building Floors</dt><dd id="lead-detail-floors" class="font-body text-body-md tabular-nums">—</dd></div>
+                <div class="flex justify-between py-gutter-xs border-b border-border"><dt class="font-caption text-caption-sm text-on-surface-muted">Lift Type</dt><dd id="lead-detail-lift" class="font-body text-body-md">—</dd></div>
+                <div class="flex justify-between py-gutter-xs border-b border-border"><dt class="font-caption text-caption-sm text-on-surface-muted">Lead Source</dt><dd id="lead-detail-source" class="font-body text-body-md">—</dd></div>
+              </dl>
+              <h3 class="font-body text-body-md font-semibold text-on-surface pt-gutter-sm">Additional Custom Information</h3>
+              <dl id="lead-custom-detail" class="space-y-gutter-sm"></dl>
+            </div>
+            <div class="space-y-gutter-md">
+              <h2 class="font-body text-body-md font-semibold text-on-surface">Assigned Sales Owner</h2>
+              <div class="flex items-center gap-gutter-md p-gutter-md rounded border border-border bg-surface-subtle">
+                <div class="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center"><span class="material-symbols-outlined text-[24px]">account_circle</span></div>
+                <div>
+                  <p id="lead-detail-owner" class="font-body text-body-md font-medium">—</p>
+                  <p id="lead-detail-owner-meta" class="font-caption text-caption-sm text-on-surface-muted">Sales owner</p>
+                </div>
+              </div>
+              <p id="lead-detail-owner-note" class="font-caption text-caption-sm text-on-surface-muted">No follow-up note added.</p>
+            </div>
+          </div>
+
+          <div id="tab-followups" class="lead-panel hidden p-gutter-xl space-y-gutter-md"><div id="lead-followups-content"></div></div>
+
+          <div id="tab-quotations" class="lead-panel hidden p-gutter-xl">
+            <p class="font-body text-body-md text-on-surface-muted">No quotation created yet for LD-1042. Click <strong class="text-on-surface">Create Quotation</strong> above to generate one.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script>
+    function showLeadTab(name, btn) {
+      document.querySelectorAll('.lead-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.lead-tab').forEach(b => { b.className = 'lead-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm'; });
+      btn.className = 'lead-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium';
+    }
+    document.getElementById('lead-custom-detail').innerHTML = '<p class="font-caption text-caption-sm text-on-surface-muted">No additional information added.</p>';
+  </script>
+
+
+</body></html>

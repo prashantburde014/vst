@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en"><head>
+  <script src="../js/permissions.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>Auth.requireModule("projects");</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projects (V2) — LiftCare</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#4338CA',
+        'primary-soft': '#EEF2FF',
+        'teal': '#0F766E',
+        'on-teal': '#FFFFFF',
+        'teal-soft': '#CCFBF1',
+        'amber-chip-bg': '#FEF3C7',
+        'amber-chip-text': '#92400E',
+        'canvas': '#F4F3FF',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'on-surface': '#1E1B4B',
+        'on-surface-muted': '#475569',
+        'border': '#E2E8F0',
+        'kpi-cyan-bg': '#ECFEFF',
+        'kpi-cyan-icon': '#0891B2',
+        'kpi-indigo-bg': '#EEF2FF',
+        'kpi-indigo-icon': '#4F46E5',
+        'kpi-blue-bg': '#EFF6FF',
+        'kpi-blue-icon': '#2563EB',
+        'kpi-green-bg': '#ECFDF5',
+        'kpi-green-icon': '#059669',
+        'status-success-bg': '#DCFCE7',
+        'status-success-text': '#166534',
+        'status-warning-bg': '#FEF3C7',
+        'status-warning-text': '#92400E',
+        'status-danger-bg': '#FEE2E2',
+        'status-danger-text': '#991B1B',
+        'status-info-bg': '#DBEAFE',
+        'status-info-text': '#1E40AF',
+        'status-neutral-bg': '#F1F5F9',
+        'status-neutral-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-pad': '24px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+<link rel="stylesheet" href="../css/demo.css">
+  <script defer src="../js/checklist_template.js"></script>
+  <script defer src="../js/store.js"></script>
+  <script defer src="../js/demo.js"></script>
+</head>
+<body class="auth-pending bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside aria-label="Primary sidebar" class="w-60 shrink-0 bg-surface border-r border-border min-h-[1024px] flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="space-y-gutter-xl">
+        <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs"><img src="../assets/logo.jpg" alt="VTS LiftCare" class="h-9 w-auto object-contain rounded"></a>
+        <nav class="space-y-gutter-xs">
+          <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">home</span><span>Dashboard</span></a>
+          <a data-module="leads" href="leads_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">groups</span><span>CRM &amp; Customers</span></a>
+          <a data-module="quotations" href="quotations_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">description</span><span>Quotations</span></a>
+          <a data-module="projects" href="projects_v2.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-body-md font-medium shadow-sm"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[18px]">engineering</span><span>Projects</span></span><span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+          <a data-module="amc" href="amc_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>AMC &amp; Maintenance</span></a>
+          <a data-module="breakdowns" href="breakdowns_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">build</span><span>Service &amp; Breakdowns</span></a>
+          <a data-module="inventory" href="inventory_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Inventory</span></a>
+          <div class="hrm-nav-group"><button type="button" class="hrm-nav-heading" aria-expanded="false" aria-controls="hrm-nav-links"><span class="material-symbols-outlined">badge</span><span>HRM</span><span class="material-symbols-outlined hrm-nav-chevron" aria-hidden="true">expand_more</span></button><div id="hrm-nav-links" class="hrm-nav-links" hidden><a data-module="attendance_admin" href="attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">badge</span><span>Employees &amp; Attendance</span></a><a data-module="attendance_self" href="my_home_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">home</span><span>My Home</span></a><a data-module="attendance_self" href="my_attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">calendar_month</span><span>My Attendance</span></a><a data-module="attendance_self" href="my_leaves_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event_available</span><span>My Leaves</span></a><a data-module="attendance_self" href="my_holidays_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event</span><span>Holidays</span></a></div></div><a data-module="attendance_self" href="my_home_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">event_available</span><span>My Attendance</span></a>
+          <a data-module="reports" href="reports_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-border"><a data-module="settings" href="settings_custom_form_builder_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a></div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface border-b border-border px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md"><div class="relative"><span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2">search</span><input type="search" placeholder="Search projects or modernization..." class="w-72 pl-9 pr-gutter-md py-gutter-sm rounded border border-border bg-surface-subtle font-body text-body-md"></div></div>
+        <div class="flex items-center gap-gutter-md"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDsxoyd8Ykzn--zt2KfMsSXDxBDphur2NGA8UnTaRBBZuG6xbttR2fjseIN93_x_oP5cX2iNYnz4v1H2H-eO42uY20FynyHJElClTwb3hM0c3h1YCG84oTQVEaV7gRvX3RvYIGrymidxnmZH9LsTHWUsjZ5dNbJaaz9AtaDBxGFqfMtZfiNyFNjcKL9assAuL_K08P1K9L8l8oAAQ3dbGZky09q6jo78HPjiHVzTnHTEqEvndXr" alt="Amit Kulkarni" class="w-9 h-9 rounded-full object-cover border border-border"></div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl space-y-gutter-xl">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-title text-title-lg text-on-surface">Projects</h1>
+            <p class="font-caption text-caption-sm text-on-surface-muted">Manage new elevator installations and modernization upgrades</p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" id="btn-new-proj" onclick="document.getElementById(&#39;new-proj-v2&#39;).showModal()" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">add</span>Add project</button>
+            <button type="button" id="btn-new-mod" onclick="document.getElementById(&#39;new-mod-v2&#39;).showModal()" class="hidden inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">add</span>New Modernization</button>
+          </div>
+        </div>
+
+        <section aria-label="Project summary" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <article class="bg-kpi-indigo-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm"><div><p class="font-caption text-caption-sm text-on-surface-muted">Total Projects</p><p id="projects-kpi-total" class="font-title text-title-lg tabular-nums mt-gutter-xs">0</p></div><div class="w-10 h-10 shrink-0 rounded-full bg-kpi-indigo-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">engineering</span></div></article>
+          <article class="bg-kpi-blue-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm"><div><p class="font-caption text-caption-sm text-on-surface-muted">Ongoing</p><p id="projects-kpi-ongoing" class="font-title text-title-lg tabular-nums mt-gutter-xs">0</p></div><div class="w-10 h-10 shrink-0 rounded-full bg-kpi-blue-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">pending_actions</span></div></article>
+          <article class="bg-kpi-green-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm"><div><p class="font-caption text-caption-sm text-on-surface-muted">Completed</p><p id="projects-kpi-completed" class="font-title text-title-lg tabular-nums mt-gutter-xs">0</p></div><div class="w-10 h-10 shrink-0 rounded-full bg-kpi-green-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">task_alt</span></div></article>
+        </section>
+
+        <div class="flex items-center gap-gutter-sm border-b border-border">
+          <button type="button" onclick="switchProjModule(&#39;install&#39;, this)" class="mod-tab px-gutter-lg py-gutter-sm border-b-2 border-primary text-primary font-body text-body-md font-medium">Installation Projects</button>
+          <button type="button" onclick="switchProjModule(&#39;modernization&#39;, this)" class="mod-tab px-gutter-lg py-gutter-sm border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-body text-body-md">Modernization</button>
+        </div>
+
+        <section id="panel-install" class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-border flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm flex-wrap">
+              <button type="button" onclick="filterProj(&#39;All&#39;, this)" class="proj-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium">All Projects</button>
+              <button type="button" onclick="filterProj(&#39;In Progress&#39;, this)" class="proj-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">In Progress</button>
+              <button type="button" onclick="filterProj(&#39;Done&#39;, this)" class="proj-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Done</button>
+            </div>
+          </header>
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Customer</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Site</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Project Manager</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Progress</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Target Date</th></tr></thead>
+            <tbody id="proj-tbody" class="divide-y divide-border">
+              <tr data-status="In Progress" onclick="window.location.href=&#39;projects_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium">Surya Enclave — Tower B</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Surya Developers</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">QT-2026-088</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">10 Oct 2026</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">20 Dec 2026</td><td class="px-gutter-lg py-gutter-md w-44"><div class="flex items-center gap-gutter-sm"><div class="flex-1 h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-primary rounded-full" style="width:75%"></div></div><span class="font-caption text-caption-sm tabular-nums">75%</span></div></td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td></tr>
+              <tr data-status="In Progress" onclick="window.location.href=&#39;projects_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium">Lotus Park — Passenger 2</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Lotus Corporate Park</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">QT-2026-089</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">01 Nov 2026</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">15 Jan 2027</td><td class="px-gutter-lg py-gutter-md w-44"><div class="flex items-center gap-gutter-sm"><div class="flex-1 h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-kpi-blue-icon rounded-full" style="width:40%"></div></div><span class="font-caption text-caption-sm tabular-nums">40%</span></div></td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td></tr>
+              <tr data-status="Done" onclick="window.location.href=&#39;projects_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium">Prestige Wing A — Installation</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Prestige Residency</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">QT-2026-071</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">15 Aug 2026</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">25 Nov 2026</td><td class="px-gutter-lg py-gutter-md w-44"><div class="flex items-center gap-gutter-sm"><div class="flex-1 h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-status-success-text rounded-full" style="width:100%"></div></div><span class="font-caption text-caption-sm tabular-nums">100%</span></div></td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Done</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="panel-modernization" class="hidden bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Mod ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Customer</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Existing Elevator</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Requirement</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Est. Budget</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th></tr></thead>
+            <tbody id="mod-tbody" class="divide-y divide-border"><tr><td colspan="6" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-muted">No modernization records yet. Use “New Modernization” to add one.</td></tr></tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="new-proj-v2" class="z-50 bg-surface border border-border rounded-md shadow-lg p-0 w-full max-w-md backdrop:bg-on-surface/40 backdrop:backdrop-blur-sm">
+    <header class="flex items-center justify-between px-gutter-xl py-gutter-lg border-b border-border"><h2 class="font-title text-title-lg">New Installation Project</h2><button type="button" onclick="closeProjModalV2()" class="w-8 h-8 rounded hover:bg-surface-subtle text-on-surface-muted flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">close</span></button></header>
+    <form id="new-proj-form-v2" onsubmit="event.preventDefault(); saveProjV2();" class="px-gutter-xl py-gutter-lg space-y-gutter-md">
+      <div><label class="block font-caption text-caption-sm mb-gutter-xs">Project Name *</label><input id="proj-name-v2" type="text" required placeholder="e.g., Surya Enclave — Tower C" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+      <div><label class="block font-caption text-caption-sm mb-gutter-xs">Customer *</label><input id="proj-cust-v2" type="text" required placeholder="Surya Developers" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+      <div><label class="block font-caption text-caption-sm mb-gutter-xs">Site</label><input id="proj-site-v3" type="text" placeholder="Building / site name" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+      <div><label class="block font-caption text-caption-sm mb-gutter-xs">Accepted Quotation (Optional for manual exceptions)</label><select id="proj-quote-v2" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option value="">Manual exception - no linked quotation</option></select></div>
+      <div class="grid grid-cols-2 gap-gutter-md"><div><label class="block font-caption text-caption-sm mb-gutter-xs">Start Date *</label><input id="proj-start-v2" type="date" required value="2026-12-04" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div><div><label class="block font-caption text-caption-sm mb-gutter-xs">Expected Completion *</label><input id="proj-end-v2" type="date" required value="2027-03-15" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div></div>
+      <footer class="flex justify-end gap-gutter-sm pt-gutter-md border-t border-border"><button type="button" onclick="closeProjModalV2()" class="px-gutter-lg py-gutter-sm rounded border border-border text-on-surface-muted font-body text-body-md">Cancel</button><button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium">Create Project</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="new-mod-v2" class="z-50 bg-surface border border-border rounded-md shadow-lg p-0 w-full max-w-md backdrop:bg-on-surface/40 backdrop:backdrop-blur-sm">
+    <header class="flex items-center justify-between px-gutter-xl py-gutter-lg border-b border-border"><h2 class="font-title text-title-lg">New Modernization</h2><button type="button" onclick="document.getElementById(&#39;new-mod-v2&#39;).close()" class="w-8 h-8 rounded hover:bg-surface-subtle text-on-surface-muted flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">close</span></button></header>
+    <form id="new-mod-form-v2" onsubmit="event.preventDefault(); saveModV2();" class="px-gutter-xl py-gutter-lg space-y-gutter-md">
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Customer *</label><input id="mod-cust-v2" type="text" required placeholder="Kaveri Towers" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Existing Elevator *</label><input id="mod-elev-v2" type="text" required placeholder="LFT-0031" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+      </div>
+      <div><label class="block font-caption text-caption-sm mb-gutter-xs">Modernization Requirement *</label><input id="mod-req-v2" type="text" required placeholder="Controller + Door Operator Upgrade" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></div>
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Status *</label><select id="mod-status-v2" required class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option>Site Assessment</option><option>In Progress</option><option>Completed</option></select></div>
+        <div><label class="block font-caption text-caption-sm mb-gutter-xs">Estimated Budget (₹)</label><input id="mod-budget-v2" type="text" placeholder="5,50,000" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md tabular-nums"></div>
+      </div>
+      <div><label class="block font-caption text-caption-sm mb-gutter-xs">Site Photos (Optional)</label><input type="file" accept="image/*" multiple class="w-full rounded border border-border px-gutter-sm py-gutter-xs font-caption text-caption-sm"></div>
+      <footer class="flex justify-end gap-gutter-sm pt-gutter-md border-t border-border"><button type="button" onclick="document.getElementById(&#39;new-mod-v2&#39;).close()" class="px-gutter-lg py-gutter-sm rounded border border-border text-on-surface-muted font-body text-body-md">Cancel</button><button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium">Save Modernization</button></footer>
+    </form>
+  </dialog>
+
+  <script>
+    function switchProjModule(mod, btn) {
+      document.querySelectorAll('.mod-tab').forEach(b => { b.className = 'mod-tab px-gutter-lg py-gutter-sm border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-body text-body-md'; });
+      btn.className = 'mod-tab px-gutter-lg py-gutter-sm border-b-2 border-primary text-primary font-body text-body-md font-medium';
+      document.getElementById('panel-install').classList.toggle('hidden', mod !== 'install');
+      document.getElementById('panel-modernization').classList.toggle('hidden', mod !== 'modernization');
+      document.getElementById('btn-new-proj').classList.toggle('hidden', mod !== 'install');
+      document.getElementById('btn-new-mod').classList.toggle('hidden', mod !== 'modernization');
+    }
+    function filterProj(status, btn) {
+      document.querySelectorAll('.proj-tab').forEach(b => { b.className = 'proj-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm'; });
+      btn.className = 'proj-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium';
+      document.querySelectorAll('#proj-tbody tr').forEach(r => { r.style.display = (status === 'All' || r.dataset.status === status) ? '' : 'none'; });
+    }
+    function closeProjModalV2() {
+      document.getElementById('new-proj-v2').close();
+      if (window.location.hash === '#new') history.replaceState(null, '', window.location.pathname);
+    }
+    function saveProjV2() {
+      const tbody = document.getElementById('proj-tbody');
+      const name = document.getElementById('proj-name-v2').value.trim() || 'New Installation Project';
+      const cust = document.getElementById('proj-cust-v2').value.trim() || 'Surya Developers';
+      const quote = document.getElementById('proj-quote-v2').value;
+      const tr = document.createElement('tr');
+      tr.dataset.status = 'In Progress';
+      tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium">${name}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${cust}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">${quote}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">04 Dec 2026</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">15 Mar 2027</td><td class="px-gutter-lg py-gutter-md w-44"><div class="flex items-center gap-gutter-sm"><div class="flex-1 h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-primary rounded-full" style="width:10%"></div></div><span class="font-caption text-caption-sm tabular-nums">10%</span></div></td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td>`;
+      tbody.prepend(tr);
+      document.getElementById('new-proj-form-v2').reset();
+      closeProjModalV2();
+    }
+    function saveModV2() {
+      const tbody = document.getElementById('mod-tbody');
+      const id = 'MOD-' + (105 + tbody.children.length - 2);
+      const cust = document.getElementById('mod-cust-v2').value.trim() || 'Kaveri Towers';
+      const elev = document.getElementById('mod-elev-v2').value.trim() || 'LFT-0031';
+      const req = document.getElementById('mod-req-v2').value.trim() || 'Controller Upgrade';
+      const bud = document.getElementById('mod-budget-v2').value.trim() || '5,50,000';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">${id}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${cust}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums">${elev}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${req}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ ${bud}</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Site Assessment</span></td>`;
+      tbody.prepend(tr);
+      document.getElementById('new-mod-form-v2').reset();
+      document.getElementById('new-mod-v2').close();
+    }
+    if (window.location.hash === '#new') document.getElementById('new-proj-v2').showModal();
+  </script>
+
+
+</body></html>

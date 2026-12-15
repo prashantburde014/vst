@@ -1,0 +1,393 @@
+<!DOCTYPE html><html lang="en"><head>
+  <script src="../js/permissions.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>Auth.requireModule("settings");</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Custom Form Builder (V2) — LiftCare</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#4338CA',
+        'primary-soft': '#EEF2FF',
+        'teal': '#0F766E',
+        'on-teal': '#FFFFFF',
+        'teal-soft': '#CCFBF1',
+        'amber-chip-bg': '#FEF3C7',
+        'amber-chip-text': '#92400E',
+        'canvas': '#F4F3FF',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'on-surface': '#1E1B4B',
+        'on-surface-muted': '#475569',
+        'border': '#E2E8F0',
+        'kpi-cyan-bg': '#ECFEFF',
+        'kpi-cyan-icon': '#0891B2',
+        'kpi-indigo-bg': '#EEF2FF',
+        'kpi-indigo-icon': '#4F46E5',
+        'kpi-blue-bg': '#EFF6FF',
+        'kpi-blue-icon': '#2563EB',
+        'kpi-green-bg': '#ECFDF5',
+        'kpi-green-icon': '#059669',
+        'status-success-bg': '#DCFCE7',
+        'status-success-text': '#166534',
+        'status-warning-bg': '#FEF3C7',
+        'status-warning-text': '#92400E',
+        'status-danger-bg': '#FEE2E2',
+        'status-danger-text': '#991B1B',
+        'status-info-bg': '#DBEAFE',
+        'status-info-text': '#1E40AF',
+        'status-neutral-bg': '#F1F5F9',
+        'status-neutral-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-pad': '24px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+<link rel="stylesheet" href="../css/demo.css">
+  <script defer src="../js/checklist_template.js"></script>
+  <script defer src="../js/store.js"></script>
+  <script defer src="../js/demo.js"></script>
+</head>
+<body class="auth-pending bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside aria-label="Primary sidebar" class="w-60 shrink-0 bg-surface border-r border-border min-h-[1024px] flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="space-y-gutter-lg">
+        <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs"><img src="../assets/logo.jpg" alt="VTS LiftCare" class="h-9 w-auto object-contain rounded"></a>
+        <nav aria-label="Primary navigation" class="space-y-gutter-xs">
+          <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">home</span><span>Dashboard</span></a>
+          <a data-module="leads" href="leads_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">groups</span><span>CRM &amp; Customers</span></a>
+          <a data-module="quotations" href="quotations_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">description</span><span>Quotations</span></a>
+          <a data-module="projects" href="projects_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">engineering</span><span>Projects</span></a>
+          <a data-module="amc" href="amc_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>AMC &amp; Maintenance</span></a>
+          <a data-module="breakdowns" href="breakdowns_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">build</span><span>Service &amp; Breakdowns</span></a>
+          <a data-module="inventory" href="inventory_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Inventory</span></a>
+          <div class="hrm-nav-group"><button type="button" class="hrm-nav-heading" aria-expanded="false" aria-controls="hrm-nav-links"><span class="material-symbols-outlined">badge</span><span>HRM</span><span class="material-symbols-outlined hrm-nav-chevron" aria-hidden="true">expand_more</span></button><div id="hrm-nav-links" class="hrm-nav-links" hidden><a data-module="attendance_admin" href="attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">badge</span><span>Employees &amp; Attendance</span></a><a data-module="attendance_self" href="my_home_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">home</span><span>My Home</span></a><a data-module="attendance_self" href="my_attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">calendar_month</span><span>My Attendance</span></a><a data-module="attendance_self" href="my_leaves_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event_available</span><span>My Leaves</span></a><a data-module="attendance_self" href="my_holidays_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event</span><span>Holidays</span></a></div></div><a data-module="attendance_self" href="my_home_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">event_available</span><span>My Attendance</span></a>
+          <a data-module="reports" href="reports_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-border">
+        <a data-module="settings" href="settings_custom_form_builder_v2.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-body-md font-medium shadow-sm"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></span><span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface border-b border-border px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-muted">tune</span>
+          <span class="font-caption text-caption-sm text-on-surface-muted">Admin Only · Custom Form Builder</span>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <a href="leads_v2.html#new" class="px-gutter-md py-gutter-xs rounded border border-primary/40 text-primary font-caption text-caption-sm font-medium hover:bg-primary-soft">Test in Employee Form →</a>
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDsxoyd8Ykzn--zt2KfMsSXDxBDphur2NGA8UnTaRBBZuG6xbttR2fjseIN93_x_oP5cX2iNYnz4v1H2H-eO42uY20FynyHJElClTwb3hM0c3h1YCG84oTQVEaV7gRvX3RvYIGrymidxnmZH9LsTHWUsjZ5dNbJaaz9AtaDBxGFqfMtZfiNyFNjcKL9assAuL_K08P1K9L8l8oAAQ3dbGZky09q6jo78HPjiHVzTnHTEqEvndXr" alt="Amit Kulkarni" class="w-9 h-9 rounded-full object-cover border border-border">
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl space-y-gutter-xl">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-title text-title-lg text-on-surface">Custom Form Builder</h1>
+            <p class="font-caption text-caption-sm text-on-surface-muted mt-gutter-xs">Configure additional fields, validation rules, and employee role visibility per module.</p>
+          </div>
+          <button type="button" onclick="openFieldModal()" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">add</span>Add Custom Field</button>
+        </div>
+
+        <section class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm flex flex-wrap items-center gap-gutter-sm" aria-label="Module selector">
+          <span class="font-caption text-caption-sm text-on-surface-muted mr-gutter-sm">Module:</span>
+          <button type="button" onclick="selectModule(&#39;Leads&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium">Leads</button>
+          <button type="button" onclick="selectModule(&#39;Quotations&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Quotations</button>
+          <button type="button" onclick="selectModule(&#39;Projects&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Projects</button>
+          <button type="button" onclick="selectModule(&#39;AMC&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">AMC</button>
+          <button type="button" onclick="selectModule(&#39;Breakdowns&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Breakdowns</button>
+          <button type="button" onclick="selectModule(&#39;Inventory&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Inventory</button>
+          <button type="button" onclick="selectModule(&#39;Field Service&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Field Service</button>
+          <button type="button" onclick="selectModule(&#39;Modernization&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Modernization</button>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+          <article class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+            <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between bg-surface-subtle">
+              <div>
+                <h2 class="font-body text-body-md font-semibold text-on-surface">Mandatory System Fields</h2>
+                <p class="font-caption text-caption-sm text-on-surface-muted">Locked · Cannot be removed</p>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted">lock</span>
+            </header>
+            <ul id="system-fields-list" class="divide-y divide-border p-gutter-lg space-y-gutter-sm"></ul>
+          </article>
+
+          <article class="lg:col-span-2 bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+            <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between">
+              <div>
+                <h2 id="custom-fields-heading" class="font-body text-body-md font-semibold text-on-surface">Custom Fields — Leads</h2>
+                <p class="font-caption text-caption-sm text-on-surface-muted">Displayed automatically in Employee forms according to role permissions</p>
+              </div>
+              <span id="custom-count-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-primary-soft text-primary font-caption text-caption-sm font-medium">2 Active</span>
+            </header>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-surface-subtle">
+                  <th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Order</th>
+                  <th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Field Label</th>
+                  <th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Type</th>
+                  <th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Rule</th>
+                  <th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Role Visibility</th>
+                  <th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Status</th>
+                  <th class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="custom-fields-tbody" class="divide-y divide-border"></tbody>
+            </table>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="field-modal" class="z-50 bg-surface border border-border rounded-md shadow-lg p-0 w-full max-w-lg backdrop:bg-on-surface/40 backdrop:backdrop-blur-sm">
+    <header class="flex items-center justify-between px-gutter-xl py-gutter-lg border-b border-border">
+      <h2 id="field-modal-title" class="font-title text-title-lg">Add Custom Field</h2>
+      <button type="button" onclick="document.getElementById(&#39;field-modal&#39;).close()" class="w-8 h-8 rounded hover:bg-surface-subtle text-on-surface-muted flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">close</span></button>
+    </header>
+    <form id="field-form" onsubmit="event.preventDefault(); saveCustomField();" class="px-gutter-xl py-gutter-lg space-y-gutter-md">
+      <input type="hidden" id="edit-field-idx" value="-1">
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <div>
+          <label class="block font-caption text-caption-sm mb-gutter-xs">Field Label *</label>
+          <input id="cf-label" type="text" required placeholder="e.g., GST Number" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">
+        </div>
+        <div>
+          <label class="block font-caption text-caption-sm mb-gutter-xs">Field Type *</label>
+          <select id="cf-type" onchange="toggleOptionsRow()" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">
+            <option>Short Text</option>
+            <option>Long Text</option>
+            <option>Number</option>
+            <option>Date</option>
+            <option>Dropdown</option>
+            <option>Multi-select</option>
+            <option>Checkbox</option>
+            <option>Email</option>
+            <option>Phone</option>
+            <option>File Upload</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <div>
+          <label class="block font-caption text-caption-sm mb-gutter-xs">Placeholder</label>
+          <input id="cf-placeholder" type="text" placeholder="e.g., 27AABCU9603R1ZM" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">
+        </div>
+        <div>
+          <label class="block font-caption text-caption-sm mb-gutter-xs">Validation</label>
+          <select id="cf-required" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">
+            <option value="false">Optional</option>
+            <option value="true">Required</option>
+          </select>
+        </div>
+      </div>
+      <div id="cf-options-wrap" class="hidden">
+        <label class="block font-caption text-caption-sm mb-gutter-xs">Dropdown / Multi-select Options (comma-separated)</label>
+        <input id="cf-options" type="text" placeholder="Option A, Option B, Option C" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">
+      </div>
+      <div>
+        <span class="block font-caption text-caption-sm mb-gutter-xs">Employee Role Visibility</span>
+        <div class="flex flex-wrap gap-gutter-md">
+          <label class="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" class="cf-role rounded border-border text-primary" value="Sales" checked> Sales</label>
+          <label class="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" class="cf-role rounded border-border text-primary" value="Technician" checked> Technician</label>
+          <label class="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" class="cf-role rounded border-border text-primary" value="Supervisor" checked> Supervisor</label>
+          <label class="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" class="cf-role rounded border-border text-primary" value="Accounts" checked> Accounts</label>
+        </div>
+      </div>
+      <footer class="flex justify-end gap-gutter-sm pt-gutter-md border-t border-border">
+        <button type="button" onclick="document.getElementById(&#39;field-modal&#39;).close()" class="px-gutter-lg py-gutter-sm rounded border border-border text-on-surface-muted font-body text-body-md">Cancel</button>
+        <button type="submit" class="px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium">Save Field</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script>
+    const SYSTEM_FIELDS = {
+      'Leads': ['Customer Name', 'Mobile', 'City', 'Requirement Type', 'Lead Source'],
+      'Quotations': ['Customer', 'Site', 'Lift Type', 'Floors', 'Capacity', 'Quantity', 'Total Amount'],
+      'Projects': ['Project Name', 'Customer', 'Accepted Quotation', 'Start Date', 'Expected Completion'],
+      'AMC': ['Customer', 'Elevator', 'Start Date', 'End Date', 'AMC Amount', 'PM Frequency', 'AMC Type'],
+      'Breakdowns': ['Elevator', 'Complaint Description', 'Priority', 'Caller Contact', 'Passenger Trapped', 'Assigned Technician'],
+      'Inventory': ['Item', 'Warehouse', 'Quantity', 'Stock In/Out', 'Transaction Reference'],
+      'Field Service': ['Assigned Job', 'Elevator', 'Technician', 'Job Status', 'Work Remarks', 'Completion Report'],
+      'Modernization': ['Customer', 'Existing Elevator', 'Requirement', 'Estimated Budget']
+    };
+
+    const DEFAULT_CUSTOM = {
+      'Leads': [
+        { label: 'Building Name', type: 'Short Text', required: true, placeholder: 'e.g., Sunrise Heights', options: '', roles: ['Sales', 'Supervisor'], active: true },
+        { label: 'GST Number', type: 'Short Text', required: false, placeholder: 'e.g., 27AABCU9603R1ZM', options: '', roles: ['Sales', 'Accounts'], active: true }
+      ],
+      'Quotations': [{ label: 'Architect Name', type: 'Short Text', required: false, placeholder: 'Studio / Consultant', options: '', roles: ['Sales'], active: true }],
+      'Projects': [{ label: 'Shaft Readiness Date', type: 'Date', required: false, placeholder: '', options: '', roles: ['Supervisor', 'Technician'], active: true }],
+      'AMC': [{ label: 'Emergency SLA (Hours)', type: 'Number', required: true, placeholder: '2', options: '', roles: ['Supervisor'], active: true }],
+      'Breakdowns': [{ label: 'Floor Stuck At', type: 'Number', required: false, placeholder: '4', options: '', roles: ['Technician', 'Supervisor'], active: true }],
+      'Inventory': [{ label: 'Vendor Batch No', type: 'Short Text', required: false, placeholder: 'B-2026-09', options: '', roles: ['Supervisor'], active: true }],
+      'Field Service': [{ label: 'Customer Signature', type: 'File Upload', required: false, placeholder: '', options: '', roles: ['Technician'], active: true }],
+      'Modernization': [{ label: 'Controller Upgrade Type', type: 'Dropdown', required: true, placeholder: '', options: 'VVVF, Gearless MRL, IoT Panel', roles: ['Sales', 'Supervisor'], active: true }]
+    };
+
+    let store = JSON.parse(localStorage.getItem('liftcare_v2_custom_fields') || 'null') || DEFAULT_CUSTOM;
+    localStorage.setItem('liftcare_v2_custom_fields', JSON.stringify(store));
+    let activeMod = 'Leads';
+
+    function selectModule(mod, btn) {
+      activeMod = mod;
+      document.querySelectorAll('.mod-tab').forEach(b => b.className = 'mod-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm');
+      btn.className = 'mod-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium';
+      renderBuilder();
+    }
+
+    function renderBuilder() {
+      document.getElementById('custom-fields-heading').textContent = 'Custom Fields — ' + activeMod;
+      const sysList = document.getElementById('system-fields-list');
+      sysList.innerHTML = (SYSTEM_FIELDS[activeMod] || []).map(f =>
+        `<li class="flex items-center justify-between py-gutter-xs"><span class="font-body text-body-md text-on-surface">${f}</span><span class="px-gutter-sm py-gutter-xs rounded-full bg-surface-subtle border border-border font-caption text-caption-sm text-on-surface-muted">System Required</span></li>`
+      ).join('');
+
+      const list = store[activeMod] || [];
+      const activeCount = list.filter(x => x.active).length;
+      document.getElementById('custom-count-badge').textContent = activeCount + ' Active';
+      const tbody = document.getElementById('custom-fields-tbody');
+      tbody.innerHTML = list.map((f, idx) => `
+        <tr>
+          <td class="px-gutter-lg py-gutter-sm whitespace-nowrap">
+            <button type="button" onclick="moveField(${idx}, -1)" class="text-on-surface-muted hover:text-primary" title="Move Up"><span class="material-symbols-outlined text-[16px]">arrow_upward</span></button>
+            <button type="button" onclick="moveField(${idx}, 1)" class="text-on-surface-muted hover:text-primary" title="Move Down"><span class="material-symbols-outlined text-[16px]">arrow_downward</span></button>
+          </td>
+          <td class="px-gutter-lg py-gutter-sm font-body text-body-md font-medium">${f.label}</td>
+          <td class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">${f.type}</td>
+          <td class="px-gutter-lg py-gutter-sm"><span class="px-gutter-sm py-gutter-xs rounded-full ${f.required ? 'bg-status-warning-bg text-status-warning-text' : 'bg-surface-subtle text-on-surface-muted'} font-caption text-caption-sm">${f.required ? 'Required' : 'Optional'}</span></td>
+          <td class="px-gutter-lg py-gutter-sm font-caption text-caption-sm text-on-surface-muted">${(f.roles || []).join(', ') || 'All'}</td>
+          <td class="px-gutter-lg py-gutter-sm"><button type="button" onclick="toggleField(${idx})" class="px-gutter-sm py-gutter-xs rounded-full ${f.active ? 'bg-status-success-bg text-status-success-text' : 'bg-status-danger-bg text-status-danger-text'} font-caption text-caption-sm">${f.active ? 'Active' : 'Inactive'}</button></td>
+          <td class="px-gutter-lg py-gutter-sm whitespace-nowrap space-x-2">
+            <button type="button" onclick="openFieldModal(${idx})" class="text-primary font-caption text-caption-sm hover:underline">Edit</button>
+            <button type="button" onclick="deleteField(${idx})" class="text-status-danger-text font-caption text-caption-sm hover:underline">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleOptionsRow() {
+      const t = document.getElementById('cf-type').value;
+      document.getElementById('cf-options-wrap').classList.toggle('hidden', t !== 'Dropdown' && t !== 'Multi-select');
+    }
+
+    function openFieldModal(idx = -1) {
+      document.getElementById('edit-field-idx').value = idx;
+      document.getElementById('field-modal-title').textContent = idx >= 0 ? 'Edit Custom Field' : 'Add Custom Field (' + activeMod + ')';
+      if (idx >= 0) {
+        const f = store[activeMod][idx];
+        document.getElementById('cf-label').value = f.label;
+        document.getElementById('cf-type').value = f.type;
+        document.getElementById('cf-placeholder').value = f.placeholder || '';
+        document.getElementById('cf-required').value = String(!!f.required);
+        document.getElementById('cf-options').value = f.options || '';
+        document.querySelectorAll('.cf-role').forEach(cb => cb.checked = (f.roles || []).includes(cb.value));
+      } else {
+        document.getElementById('field-form').reset();
+        document.querySelectorAll('.cf-role').forEach(cb => cb.checked = true);
+      }
+      toggleOptionsRow();
+      document.getElementById('field-modal').showModal();
+    }
+
+    function saveCustomField() {
+      const idx = parseInt(document.getElementById('edit-field-idx').value, 10);
+      const roles = Array.from(document.querySelectorAll('.cf-role:checked')).map(c => c.value);
+      const item = {
+        label: document.getElementById('cf-label').value.trim(),
+        type: document.getElementById('cf-type').value,
+        placeholder: document.getElementById('cf-placeholder').value.trim(),
+        required: document.getElementById('cf-required').value === 'true',
+        options: document.getElementById('cf-options').value.trim(),
+        roles,
+        active: true
+      };
+      if (!store[activeMod]) store[activeMod] = [];
+      if (idx >= 0) store[activeMod][idx] = { ...store[activeMod][idx], ...item };
+      else store[activeMod].push(item);
+      localStorage.setItem('liftcare_v2_custom_fields', JSON.stringify(store));
+      document.getElementById('field-modal').close();
+      renderBuilder();
+    }
+
+    function moveField(idx, dir) {
+      const list = store[activeMod];
+      const target = idx + dir;
+      if (target < 0 || target >= list.length) return;
+      [list[idx], list[target]] = [list[target], list[idx]];
+      localStorage.setItem('liftcare_v2_custom_fields', JSON.stringify(store));
+      renderBuilder();
+    }
+
+    function toggleField(idx) {
+      store[activeMod][idx].active = !store[activeMod][idx].active;
+      localStorage.setItem('liftcare_v2_custom_fields', JSON.stringify(store));
+      renderBuilder();
+    }
+
+    function deleteField(idx) {
+      store[activeMod].splice(idx, 1);
+      localStorage.setItem('liftcare_v2_custom_fields', JSON.stringify(store));
+      renderBuilder();
+    }
+
+    renderBuilder();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="en"><head>
+  <script src="../js/permissions.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>Auth.requireModule("quotations");</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quotations (V2) — LiftCare</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#4338CA',
+        'primary-soft': '#EEF2FF',
+        'teal': '#0F766E',
+        'on-teal': '#FFFFFF',
+        'teal-soft': '#CCFBF1',
+        'amber-chip-bg': '#FEF3C7',
+        'amber-chip-text': '#92400E',
+        'canvas': '#F4F3FF',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'on-surface': '#1E1B4B',
+        'on-surface-muted': '#475569',
+        'border': '#E2E8F0',
+        'kpi-cyan-bg': '#ECFEFF',
+        'kpi-cyan-icon': '#0891B2',
+        'kpi-indigo-bg': '#EEF2FF',
+        'kpi-indigo-icon': '#4F46E5',
+        'kpi-blue-bg': '#EFF6FF',
+        'kpi-blue-icon': '#2563EB',
+        'kpi-green-bg': '#ECFDF5',
+        'kpi-green-icon': '#059669',
+        'status-success-bg': '#DCFCE7',
+        'status-success-text': '#166534',
+        'status-warning-bg': '#FEF3C7',
+        'status-warning-text': '#92400E',
+        'status-danger-bg': '#FEE2E2',
+        'status-danger-text': '#991B1B',
+        'status-info-bg': '#DBEAFE',
+        'status-info-text': '#1E40AF',
+        'status-neutral-bg': '#F1F5F9',
+        'status-neutral-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-pad': '24px',
+      },
+      fontFamily: {
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'caption-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'modal-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'modal-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'modal-enter': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+<link rel="stylesheet" href="../css/demo.css">
+  <script defer src="../js/checklist_template.js"></script>
+  <script defer src="../js/store.js"></script>
+  <script defer src="../js/demo.js"></script>
+</head>
+<body class="auth-pending bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside aria-label="Primary sidebar" class="w-60 shrink-0 bg-surface border-r border-border min-h-[1024px] flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="space-y-gutter-lg">
+        <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs"><img src="../assets/logo.jpg" alt="VTS LiftCare" class="h-9 w-auto object-contain rounded"></a>
+        <nav class="space-y-gutter-xs">
+          <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">home</span><span>Dashboard</span></a>
+          <a data-module="leads" href="leads_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">groups</span><span>CRM &amp; Customers</span></a>
+          <a data-module="quotations" href="quotations_v2.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-body-md font-medium shadow-sm"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[18px]">description</span><span>Quotations</span></span><span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+          <a data-module="projects" href="projects_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">engineering</span><span>Projects</span></a>
+          <a data-module="amc" href="amc_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>AMC &amp; Maintenance</span></a>
+          <a data-module="breakdowns" href="breakdowns_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">build</span><span>Service &amp; Breakdowns</span></a>
+          <a data-module="inventory" href="inventory_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Inventory</span></a>
+          <div class="hrm-nav-group"><button type="button" class="hrm-nav-heading" aria-expanded="false" aria-controls="hrm-nav-links"><span class="material-symbols-outlined">badge</span><span>HRM</span><span class="material-symbols-outlined hrm-nav-chevron" aria-hidden="true">expand_more</span></button><div id="hrm-nav-links" class="hrm-nav-links" hidden><a data-module="attendance_admin" href="attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">badge</span><span>Employees &amp; Attendance</span></a><a data-module="attendance_self" href="my_home_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">home</span><span>My Home</span></a><a data-module="attendance_self" href="my_attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">calendar_month</span><span>My Attendance</span></a><a data-module="attendance_self" href="my_leaves_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event_available</span><span>My Leaves</span></a><a data-module="attendance_self" href="my_holidays_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event</span><span>Holidays</span></a></div></div><a data-module="attendance_self" href="my_home_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">event_available</span><span>My Attendance</span></a>
+          <a data-module="reports" href="reports_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-border"><a data-module="settings" href="settings_custom_form_builder_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a></div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface border-b border-border px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDsxoyd8Ykzn--zt2KfMsSXDxBDphur2NGA8UnTaRBBZuG6xbttR2fjseIN93_x_oP5cX2iNYnz4v1H2H-eO42uY20FynyHJElClTwb3hM0c3h1YCG84oTQVEaV7gRvX3RvYIGrymidxnmZH9LsTHWUsjZ5dNbJaaz9AtaDBxGFqfMtZfiNyFNjcKL9assAuL_K08P1K9L8l8oAAQ3dbGZky09q6jo78HPjiHVzTnHTEqEvndXr" alt="Amit Kulkarni" class="w-9 h-9 rounded-full object-cover border border-border"></div>
+      </header>
+
+      <main class="flex-1 min-h-[calc(100vh-68px)] flex flex-col p-gutter-xl space-y-gutter-xl">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div><h1 class="font-title text-title-lg text-on-surface">Quotations</h1><p class="font-caption text-caption-sm text-on-surface-muted">Prepare, track, and manage customer quotations</p></div>
+          <button type="button" onclick="document.getElementById(&#39;new-quote-v2&#39;).showModal()" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">add</span>New Quotation</button>
+        </div>
+        <section class="grid grid-cols-3 gap-gutter-lg">
+          <article class="bg-kpi-indigo-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Total Quoted</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">₹ 78.5L</p></div><div class="w-10 h-10 rounded-full bg-kpi-indigo-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">description</span></div></article>
+          <article class="bg-kpi-green-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Accepted</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">14</p></div><div class="w-10 h-10 rounded-full bg-kpi-green-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">check_circle</span></div></article>
+          <article class="bg-kpi-cyan-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Pending Approval</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">9</p></div><div class="w-10 h-10 rounded-full bg-kpi-cyan-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">schedule</span></div></article>
+        </section>
+
+        <section class="flex-1 min-h-[360px] flex flex-col bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-border flex flex-wrap items-center gap-gutter-sm"><div class="relative min-w-[220px] flex-1"><span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2">search</span><input id="quote-search-filter" type="search" placeholder="Search quotations..." aria-label="Search quotations" class="w-full pl-9 pr-gutter-md py-gutter-sm rounded border border-border bg-surface-subtle font-body text-body-md"></div><select id="quote-status-filter" aria-label="Filter quotations by status" class="rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option value="">All statuses</option><option>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select><select id="quote-lift-filter" aria-label="Filter quotations by lift type" class="rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option value="">All lift types</option></select></header>
+          <div class="flex-1 min-h-0 overflow-auto">
+          <table class="w-full table-fixed text-left border-collapse">
+            <colgroup><col class="w-[12%]"><col class="w-[18%]"><col class="w-[18%]"><col class="w-[16%]"><col class="w-[12%]"><col class="w-[12%]"><col class="w-[12%]"></colgroup>
+            <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Quote No</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Customer</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Site</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Lift Type</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Amount</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Actions</th></tr></thead>
+            <tbody id="quotes-tbody" class="divide-y divide-border h-full">
+              <tr onclick="window.location.href=&#39;quotation_editor_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium underline tabular-nums">QT-2048</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Lotus Corporate Park</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Andheri East, Mumbai</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">10-Pax MRL</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ 18,50,000</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">Sent</span></td></tr>
+              <tr onclick="window.location.href=&#39;quotation_editor_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium underline tabular-nums">QT-2047</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Surya Enclave</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Gangapur Rd, Nashik</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">8-Pax Passenger</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ 14,20,000</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Accepted</span></td></tr>
+              <tr onclick="window.location.href=&#39;quotation_editor_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium underline tabular-nums">QT-2046</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Kaveri Towers</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Indiranagar, Bengaluru</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">15-Pax Hospital</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ 24,80,000</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Draft</span></td></tr>
+            </tbody>
+          </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="new-quote-v2" class="quotation-create-dialog z-50 bg-surface border border-border rounded-md shadow-lg p-0 backdrop:bg-on-surface/40">
+  <header class="quotation-dialog-header"><div><h2 class="font-title text-title-lg">New Quotation</h2><p class="font-caption text-caption-sm text-on-surface-muted">Configure lift specifications, commercial pricing, and handover schedule.</p></div><button type="button" onclick="closeQuoteModalV2()" aria-label="Close new quotation" class="quotation-close"><span class="material-symbols-outlined">close</span></button></header>
+  <form id="new-quote-form-v2" onsubmit="event.preventDefault(); saveQuoteV2();" class="quotation-form">
+    <section class="quotation-form-section"><div class="quotation-grid customer-site-grid">
+      <label class="quotation-field customer-field" for="quote-customer-v2"><span class="quotation-field-label">Customer <em>*</em></span><select id="quote-customer-v2" required autocomplete="organization"><option value="">Select customer</option></select></label>
+      <label class="quotation-field site-field" for="quote-site-v2"><span class="quotation-field-label">Site <em>*</em></span><input id="quote-site-v2" type="text" required placeholder="Dharampeth, Nagpur"></label>
+    </div></section>
+    <section class="quotation-form-section"><div class="quotation-grid lift-commercial-grid">
+      <label class="quotation-field lift-field" for="quote-lift-v2"><span class="quotation-field-label">Lift Type <em>*</em></span><select id="quote-lift-v2" required><option>Passenger Lift (MRL)</option><option>Hospital Lift</option><option>Goods Lift</option><option>Residential Lift</option><option>Stretcher Lift</option></select></label>
+      <label class="quotation-field" for="quote-floors-v2"><span class="quotation-field-label">Floors</span><input id="quote-floors-v2" type="text" placeholder="G + 7"></label>
+      <label class="quotation-field" for="quote-cap-v2"><span class="quotation-field-label">Capacity</span><input id="quote-cap-v2" type="text" placeholder="8"></label>
+      <label class="quotation-field" for="quote-qty-v2"><span class="quotation-field-label">Qty <em>*</em></span><input id="quote-qty-v2" type="number" required min="1" value="1"></label>
+      <label class="quotation-field amount-field" for="quote-amount-v2"><span class="quotation-field-label">Total Amount (&#8377;) <em>*</em></span><input id="quote-amount-v2" type="text" required inputmode="decimal" placeholder="16,50,000"></label>
+      <label class="quotation-field status-field" for="quote-status-v3"><span class="quotation-field-label">Status</span><select id="quote-status-v3"><option>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select></label>
+    </div></section>
+    <section class="quotation-form-section quotation-payment-section"><div class="quotation-grid payment-grid">
+      <label class="quotation-field" for="quote-advance-v3"><span class="quotation-field-label">Advance received</span><input id="quote-advance-v3" type="number" min="0" value="0"></label>
+      <label class="quotation-field" for="quote-target-v3"><span class="quotation-field-label">Target handover</span><input id="quote-target-v3" type="date"></label>
+      <label class="quotation-field remarks-field" for="quote-remarks-v3"><span class="quotation-field-label">Follow-up remarks</span><textarea id="quote-remarks-v3" rows="2" placeholder="Add commercial terms, site readiness notes, or next follow-up details..."></textarea></label>
+    </div></section>
+    <footer class="quotation-dialog-footer"><a href="quotation_editor_v2.html" class="quotation-editor-link">Open Detailed Editor <span class="material-symbols-outlined">arrow_forward</span></a><div class="quotation-footer-actions"><button type="button" onclick="closeQuoteModalV2()" class="quotation-cancel">Cancel</button><button type="submit" class="quotation-save">Save</button></div></footer>
+  </form>
+</dialog>
+<dialog id="quote-pdf-preview" class="z-50 bg-surface border border-border rounded-md shadow-lg p-0 w-[min(96vw,1100px)] h-[90vh] backdrop:bg-on-surface/50">
+  <section class="flex h-full flex-col"><header class="flex items-center justify-between border-b border-border p-gutter-md"><h2 id="quote-pdf-title" class="font-title text-title-lg"></h2><button id="quote-pdf-close" type="button" aria-label="Close quotation preview" class="flex h-10 w-10 items-center justify-center rounded text-on-surface-muted hover:bg-surface-subtle"><span class="material-symbols-outlined">close</span></button></header><iframe id="quote-pdf-frame" title="Quotation PDF preview" class="min-h-0 flex-1 w-full"></iframe></section>
+</dialog>
+<dialog id="convert-project-dialog" class="z-50 w-full max-w-2xl max-h-[92vh] rounded-xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-on-surface/45">
+  <form id="convert-project-form" class="flex max-h-[92vh] flex-col">
+    <header class="flex items-start justify-between gap-4 border-b border-border px-5 py-4"><div><h2 class="font-title text-title-lg">Convert Quotation to Project</h2><p id="convert-quote-summary" class="mt-1 font-caption text-caption-sm text-on-surface-muted"></p></div><button type="button" id="convert-project-close" class="flex h-9 w-9 items-center justify-center rounded text-on-surface-muted hover:bg-surface-subtle" aria-label="Close"><span class="material-symbols-outlined">close</span></button></header>
+    <div class="space-y-5 overflow-y-auto p-5">
+      <section class="rounded-xl border border-border bg-surface p-4"><div class="mb-3 flex items-center justify-between"><div class="flex items-center gap-2"><span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-surface-subtle text-[11px] font-bold">1</span><label for="convert-employee-select" class="font-caption text-caption-sm font-semibold uppercase">Assign Employee(s)</label></div><span class="rounded-full bg-surface-subtle px-2 py-0.5 font-caption text-caption-sm text-on-surface-muted">Internal team</span></div><div class="flex gap-2"><select id="convert-employee-select" class="h-10 flex-1 rounded-lg border border-border px-3 text-sm"><option value="">Select an employee to assign...</option></select><button type="button" id="convert-employee-add" class="h-10 shrink-0 rounded-lg border border-border bg-surface-subtle px-4 text-xs font-semibold">+ Add</button></div><div id="convert-employees-list" class="mt-2.5 flex flex-wrap gap-1.5"></div></section>
+      <section class="rounded-xl border border-border bg-surface p-4"><div class="mb-3 flex items-center justify-between gap-3"><div class="flex items-center gap-2"><span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-status-danger-bg text-[11px] font-bold text-status-danger-text">2</span><label for="convert-contractor-select" class="font-caption text-caption-sm font-semibold uppercase">Assign Contractors &amp; Budget</label></div><div class="inline-flex shrink-0 rounded-lg border border-border bg-surface-subtle p-0.5 text-xs font-medium"><button type="button" id="convert-mode-existing" class="rounded-md bg-surface px-2.5 py-1 shadow-sm">Existing</button><button type="button" id="convert-mode-new" class="rounded-md px-2.5 py-1 text-on-surface-muted">+ New Contractor</button></div></div><div class="mb-1 grid grid-cols-12 gap-2.5 text-[11px] font-medium text-on-surface-muted"><div class="col-span-5">Contractor</div><div class="col-span-3">Category</div><div class="col-span-2">Budget (₹)</div><div class="col-span-2"></div></div><div class="grid grid-cols-12 items-center gap-2.5"><div id="convert-existing-wrap" class="col-span-5"><select id="convert-contractor-select" class="h-10 w-full truncate rounded-lg border border-border px-3 text-sm"><option value="">Select contractor...</option></select></div><div id="convert-new-wrap" class="col-span-5 hidden"><input id="convert-new-contractor-name" type="text" placeholder="Enter contractor name..." class="h-10 w-full rounded-lg border border-border px-3 text-sm"></div><select id="convert-new-contractor-category" aria-label="Contractor category" class="col-span-3 h-10 rounded-lg border border-border px-3 text-sm"><option>Installation</option><option>Scrap Holding</option><option>Other</option></select><div class="relative col-span-2"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-on-surface-muted">₹</span><input id="convert-new-contractor-budget" type="number" min="0" step="500" placeholder="Amount" aria-label="Contractor budget" class="h-10 w-full rounded-lg border border-border py-2 pl-6 pr-2 text-sm"></div><button type="button" id="convert-contractor-add" class="col-span-2 h-10 rounded-lg border border-status-danger-text/30 bg-status-danger-bg px-2 text-xs font-semibold text-status-danger-text">+ Add</button></div><div id="convert-contractors-list" class="mt-3 space-y-2"></div><div class="mt-3 grid grid-cols-1 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-subtle text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0"><div class="px-3.5 py-2.5"><div class="font-medium text-on-surface-muted">Quote Amount</div><div id="convert-quote-total" class="mt-0.5 text-sm font-semibold tabular-nums"></div></div><div class="px-3.5 py-2.5"><div class="font-medium text-on-surface-muted">Contractor Total</div><div id="convert-contractor-total" class="mt-0.5 text-sm font-semibold tabular-nums"></div></div><div class="flex flex-col items-start justify-center px-3.5 py-2.5"><div class="font-medium text-on-surface-muted">Remaining</div><b id="convert-remaining" class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs tabular-nums"></b></div></div></section>
+    </div>
+    <footer class="flex items-center justify-between gap-3 border-t border-border bg-surface-subtle px-5 py-3.5"><span class="font-caption text-caption-sm text-on-surface-muted">Status will update to <strong class="text-primary">Converted</strong></span><div class="flex gap-2"><button type="button" id="convert-project-cancel" class="min-h-10 rounded border border-border bg-surface px-4">Cancel</button><button type="submit" class="min-h-10 rounded bg-primary px-4 font-medium text-on-primary">Create Project</button></div></footer>
+  </form>
+</dialog>
+  <script>
+    function closeQuoteModalV2() {
+      document.getElementById('new-quote-v2').close();
+      if (window.location.hash === '#new') history.replaceState(null, '', window.location.pathname);
+    }
+    function saveQuoteV2() {
+      const tbody = document.getElementById('quotes-tbody');
+      const no = 'QT-' + (2049 + tbody.children.length - 3);
+      const customerSelect = document.getElementById('quote-customer-v2');
+      const cust = customerSelect.selectedOptions[0]?.textContent || '';
+      const site = document.getElementById('quote-site-v2').value.trim() || 'Nagpur';
+      const lift = document.getElementById('quote-lift-v2').value;
+      const amt = document.getElementById('quote-amount-v2').value.trim() || '16,50,000';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">${no}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${cust}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">${site}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${lift}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ ${amt}</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">Sent</span></td>`;
+      tbody.prepend(tr);
+      document.getElementById('new-quote-form-v2').reset();
+      closeQuoteModalV2();
+    }
+    if (window.location.hash === '#new') document.getElementById('new-quote-v2').showModal();
+  </script>
+
+
+</body></html>

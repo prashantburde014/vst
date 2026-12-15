@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="../js/permissions.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>Auth.requireModule("projects");</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Detail (V2) - LiftCare</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = { theme: { extend: { colors: {
+      primary: '#4F46E5', 'on-primary': '#FFFFFF', 'primary-hover': '#4338CA', 'primary-soft': '#EEF2FF',
+      canvas: '#F4F3FF', surface: '#FFFFFF', 'surface-subtle': '#F8FAFC',
+      'on-surface': '#1E1B4B', 'on-surface-muted': '#475569', border: '#E2E8F0',
+      'status-success-bg': '#DCFCE7', 'status-success-text': '#166534',
+      'status-warning-bg': '#FEF3C7', 'status-warning-text': '#92400E',
+      'status-danger-bg': '#FEE2E2', 'status-danger-text': '#991B1B',
+      'status-info-bg': '#DBEAFE', 'status-info-text': '#1E40AF'
+    }, spacing: { 'gutter-xs':'4px','gutter-sm':'8px','gutter-md':'12px','gutter-lg':'16px','gutter-xl':'24px' },
+    fontFamily: { title:['Inter','sans-serif'], body:['Inter','sans-serif'], caption:['Inter','sans-serif'] },
+    borderRadius: { 'sm':'8px', DEFAULT:'10px', md:'16px', lg:'20px', full:'9999px' },
+    fontSize: { 'title-lg':['22px',{lineHeight:'28px',letterSpacing:'-0.3px',fontWeight:'700'}], 'body-md':['14px',{lineHeight:'20px'}], 'caption-sm':['12px',{lineHeight:'16px'}] } } } };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../css/demo.css">
+  <script defer src="../js/checklist_template.js"></script>
+  <script defer src="../js/store.js"></script>
+  <script defer src="../js/demo.js"></script>
+  <style>
+    .project-tab[aria-selected="true"] { border-color:#4F46E5; color:#4F46E5; font-weight:600; }
+    .project-tab[aria-selected="false"] { border-color:transparent; color:#475569; }
+    .check-row { display:grid; grid-template-columns:minmax(220px,2fr) repeat(3,minmax(110px,1fr)) minmax(120px,1fr); gap:8px; align-items:center; }
+    .check-meta { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .project-detail-main { flex:1; min-width:0; display:flex; flex-direction:column; }
+    .project-detail-content { flex:1; padding:24px; }
+    .project-detail-topbar { min-height:68px; padding:12px 24px; background:#fff; border-bottom:1px solid #e5e2df; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .project-detail-topbar .search-field { width:288px; max-width:100%; padding:8px 12px 8px 36px; border:1px solid #e5e2df; border-radius:8px; background:#fbfaf9; font-size:14px; }
+    .project-detail-topbar .topbar-search { position:relative; flex:1; max-width:360px; }
+    .project-detail-topbar .topbar-search .material-symbols-outlined { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:#626262; font-size:18px; }
+    .project-detail-topbar-actions { display:flex; align-items:center; gap:12px; }
+    .project-detail-topbar .auth-profile { margin-left:0; }
+    .brand-logo img { width:150px; height:64px; object-fit:contain; }
+    aside[aria-label="Primary sidebar"] nav a[data-module="projects"] { min-height:46px; }
+    aside[aria-label="Primary sidebar"] nav a[data-module="projects"].bg-primary { color:#fff !important; }
+    aside[aria-label="Primary sidebar"] nav a[data-module="projects"] > span:first-child { min-width:0; }
+    aside[aria-label="Primary sidebar"] nav a[data-module="projects"] > span:last-child { flex:0 0 auto; }
+    .project-overview-card { box-shadow:0 1px 2px rgba(23,23,23,.04); }
+    @media(max-width:900px) { .check-row { grid-template-columns:1fr 1fr; } .check-row > :first-child { grid-column:1/-1; } }
+    @media(max-width:640px) { .project-detail-content { padding:16px; } .project-detail-topbar { padding:12px 16px; } }
+  </style>
+</head>
+<body class="auth-pending bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-screen flex">
+    <aside aria-label="Primary sidebar" class="w-60 shrink-0 bg-surface border-r border-border min-h-screen flex flex-col justify-between p-gutter-lg">
+      <div class="space-y-gutter-lg">
+        <a class="brand-logo flex items-center" href="dashboard_v2.html"><img src="../assets/logo.jpg" alt="VTS Vertistep Parkon Private Limited"></a>
+        <nav aria-label="Primary navigation" class="space-y-gutter-xs">
+          <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">home</span><span>Dashboard</span></a>
+          <a data-module="leads" href="leads_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">groups</span><span>CRM &amp; Customers</span></a>
+          <a data-module="quotations" href="quotations_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">description</span><span>Quotations</span></a>
+          <a data-module="projects" href="projects_v2.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-body-md font-medium shadow-sm"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[18px]">engineering</span><span>Projects</span></span><span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+          <a data-module="amc" href="amc_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>AMC &amp; Maintenance</span></a>
+          <a data-module="breakdowns" href="breakdowns_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">build</span><span>Service &amp; Breakdowns</span></a>
+          <a data-module="inventory" href="inventory_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Inventory</span></a>
+          <div class="hrm-nav-group"><button type="button" class="hrm-nav-heading" aria-expanded="false" aria-controls="hrm-nav-links"><span class="material-symbols-outlined">badge</span><span>HRM</span><span class="material-symbols-outlined hrm-nav-chevron" aria-hidden="true">expand_more</span></button><div id="hrm-nav-links" class="hrm-nav-links" hidden><a data-module="attendance_admin" href="attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">badge</span><span>Employees &amp; Attendance</span></a><a data-module="attendance_self" href="my_home_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">home</span><span>My Home</span></a><a data-module="attendance_self" href="my_attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">calendar_month</span><span>My Attendance</span></a><a data-module="attendance_self" href="my_leaves_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event_available</span><span>My Leaves</span></a><a data-module="attendance_self" href="my_holidays_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event</span><span>Holidays</span></a></div></div><a data-module="attendance_self" href="my_home_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">event_available</span><span>My Attendance</span></a>
+          <a data-module="reports" href="reports_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+        </nav>
+      </div>
+      <div class="pt-gutter-md border-t border-border"><a data-module="settings" href="settings_custom_form_builder_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a></div>
+    </aside>
+
+    <div class="project-detail-main">
+      <header class="project-detail-topbar">
+        <label class="topbar-search"><span class="material-symbols-outlined">search</span><input class="search-field" type="search" placeholder="Search projects or modernization..." aria-label="Search projects or modernization"></label>
+        <div class="project-detail-topbar-actions">
+          <div class="notification-wrap">
+            <button id="notification-button" type="button" class="notification-button" aria-label="Open notifications" aria-expanded="false"><span class="material-symbols-outlined">notifications</span><span class="notification-count">3</span></button>
+            <div id="notification-menu" class="notification-menu" hidden>
+              <div class="notification-heading"><strong>Notifications</strong><span>3 unread</span></div>
+              <a data-module="breakdowns" href="breakdowns_v2.html"><span class="material-symbols-outlined text-status-danger-text">warning</span><span><strong>Emergency breakdown</strong><small>Passenger trapped</small></span></a>
+              <a data-module="amc" href="amc_v2.html"><span class="material-symbols-outlined text-status-warning-text">event</span><span><strong>AMC renewal due</strong><small>Upcoming renewal</small></span></a>
+              <a data-module="reports" href="reports_v2.html"><span class="material-symbols-outlined text-primary">assignment</span><span><strong>Daily report pending</strong><small>Project update required</small></span></a>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="project-detail-content space-y-gutter-xl">
+      <header class="flex flex-wrap justify-between items-center gap-gutter-md">
+        <div>
+          <a data-module="projects" href="projects_v2.html" class="text-primary text-caption-sm">Projects / Back to list</a>
+          <h1 id="project-title" class="font-title text-title-lg mt-1">Project Detail</h1>
+          <p id="project-subtitle" class="text-on-surface-muted text-caption-sm"></p>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <span id="project-status" class="px-gutter-md py-gutter-xs rounded-full bg-status-info-bg text-status-info-text text-caption-sm">Planned</span>
+          <button id="handover-button" type="button" class="px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary disabled:opacity-40" disabled>Complete Handover</button>
+        </div>
+      </header>
+
+      <nav class="flex flex-wrap gap-gutter-sm border-b border-border" aria-label="Project sections">
+        <button class="project-tab pb-gutter-sm border-b-2" aria-selected="true" data-tab="overview">Overview</button>
+        <button class="project-tab pb-gutter-sm border-b-2" aria-selected="false" data-tab="checklist">Checklist</button>
+        <button class="project-tab pb-gutter-sm border-b-2" aria-selected="false" data-tab="reports">Daily Reports</button>
+        <button class="project-tab pb-gutter-sm border-b-2" aria-selected="false" data-tab="milestones">Milestones</button>
+        <button class="project-tab pb-gutter-sm border-b-2" aria-selected="false" data-tab="payments">Payments</button>
+        <button class="project-tab pb-gutter-sm border-b-2" aria-selected="false" data-tab="audit">Activity</button>
+      </nav>
+
+      <section id="panel-overview" class="project-panel space-y-gutter-lg">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md" id="overview-fields"></div>
+        <section class="project-overview-card bg-surface border border-border rounded-md p-gutter-lg space-y-gutter-sm">
+          <div class="flex justify-between"><h2 class="font-body font-semibold">Overall Installation Progress</h2><strong id="overall-progress">0%</strong></div>
+          <div class="h-2 bg-border rounded-full overflow-hidden"><div id="overall-progress-bar" class="h-full bg-primary" style="width:0%"></div></div>
+          <p id="planned-actual-dates" class="text-caption-sm text-on-surface-muted"></p>
+        </section>
+        <section class="project-overview-card bg-surface border border-border rounded-md p-gutter-lg">
+          <h2 class="font-body font-semibold mb-gutter-md">Linked Records</h2>
+          <div id="linked-records" class="flex flex-wrap gap-gutter-lg text-caption-sm"></div>
+        </section>
+      </section>
+
+      <section id="panel-checklist" class="project-panel hidden space-y-gutter-md">
+        <p class="text-caption-sm text-on-surface-muted">Record each activity separately. Checklist actions are audited; bulk completion is unavailable.</p>
+        <div id="checklist-sections" class="space-y-gutter-md"></div>
+      </section>
+
+      <section id="panel-reports" class="project-panel hidden space-y-gutter-lg">
+        <form id="daily-report-form" class="bg-surface border border-border rounded-md p-gutter-lg grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          <label class="text-caption-sm">Working date<input name="date" type="date" required class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm">Contractor<select name="contractorId" class="mt-1 w-full rounded border-border"></select></label>
+          <label class="text-caption-sm">Supervisor<input name="supervisor" value="Amit Kulkarni" class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm">Floor / location<input name="location" required placeholder="Floor 3, shaft A" class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm">Team<input name="team" placeholder="2 mechanics, 1 electrician" class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm">Progress %<input name="progress" type="number" min="0" max="100" value="0" class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm md:col-span-3">Planned activity<input name="plannedActivity" required class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm md:col-span-3">Actual work completed<textarea name="actualWork" rows="2" class="mt-1 w-full rounded border-border"></textarea></label>
+          <label class="text-caption-sm">Pending work / delay reason<textarea name="pendingWork" rows="2" class="mt-1 w-full rounded border-border"></textarea></label>
+          <label class="text-caption-sm">Material used / required<textarea name="materials" rows="2" placeholder="Used: ... Required: ..." class="mt-1 w-full rounded border-border"></textarea></label>
+          <label class="text-caption-sm">Photo references<input name="photoRefs" placeholder="shaft-03.jpg, rail-joint.jpg" class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm md:col-span-2">Remarks<textarea name="remarks" rows="2" class="mt-1 w-full rounded border-border"></textarea></label>
+          <label class="text-caption-sm">Next-day plan<textarea name="nextPlan" rows="2" class="mt-1 w-full rounded border-border"></textarea></label>
+          <div class="md:col-span-3 flex justify-end"><button class="px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary">Save Daily Report</button></div>
+        </form>
+        <div id="daily-report-list" class="space-y-gutter-md"></div>
+      </section>
+
+      <section id="panel-milestones" class="project-panel hidden bg-surface border border-border rounded-md overflow-hidden">
+        <div class="overflow-x-auto"><table class="w-full text-left"><thead class="bg-surface-subtle"><tr><th class="p-gutter-md">Milestone</th><th class="p-gutter-md">Planned</th><th class="p-gutter-md">Actual</th><th class="p-gutter-md">Status</th><th class="p-gutter-md">Remarks</th></tr></thead><tbody id="milestone-rows"></tbody></table></div>
+      </section>
+
+      <section id="panel-payments" class="project-panel hidden space-y-gutter-lg">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md" id="payment-summary"></div>
+        <form id="payment-form" class="bg-surface border border-border rounded-md p-gutter-lg grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+          <label class="text-caption-sm">Type<select name="type" class="mt-1 w-full rounded border-border"><option value="Customer">Customer milestone</option><option value="Contractor">Contractor payment</option></select></label>
+          <label class="text-caption-sm">Milestone<input name="milestone" required placeholder="Order advance" class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm">Amount<input name="amount" type="number" min="1" required class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm">Due date<input name="dueDate" type="date" class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm">Status<select name="status" class="mt-1 w-full rounded border-border"><option>Pending</option><option>Received</option><option>Paid</option></select></label>
+          <label class="text-caption-sm">Contractor<input name="contractor" placeholder="Contractor name if applicable" class="mt-1 w-full rounded border-border"></label>
+          <label class="text-caption-sm md:col-span-2">Remarks<input name="remarks" class="mt-1 w-full rounded border-border"></label>
+          <div class="md:col-span-4 flex justify-end"><button class="px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary">Add Payment</button></div>
+        </form>
+        <div class="bg-surface border border-border rounded-md overflow-x-auto"><table class="w-full text-left"><thead class="bg-surface-subtle"><tr><th class="p-gutter-md">Type</th><th class="p-gutter-md">Milestone</th><th class="p-gutter-md">Due</th><th class="p-gutter-md">Amount</th><th class="p-gutter-md">Status</th><th class="p-gutter-md">Contractor</th></tr></thead><tbody id="payment-rows"></tbody></table></div>
+      </section>
+
+      <section id="panel-audit" class="project-panel hidden bg-surface border border-border rounded-md overflow-x-auto">
+        <table class="w-full text-left"><thead class="bg-surface-subtle"><tr><th class="p-gutter-md">When</th><th class="p-gutter-md">Who</th><th class="p-gutter-md">Action</th><th class="p-gutter-md">Record</th></tr></thead><tbody id="audit-rows"></tbody></table>
+      </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
