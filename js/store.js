@@ -399,7 +399,11 @@
       milestones: [],
       payments: [],
       contractors: [
-        { id: 'CON-0001', name: 'Rohan Installation Services', contact: 'Rohan Patil', phone: '+91 98220 11223', ...meta }
+        { id: 'CON-0001', name: 'Rohan Installation Services', contact: 'Rohan Patil', phone: '+91 98220 11223', mobile: '+91 98220 11223', address: 'Plot 14, MIDC Hingna Road, Nagpur 440016', category: 'Installation', ...meta },
+        { id: 'CON-0002', name: 'Sai Electricals & Wiring Works', contact: 'Dinesh Waghmare', phone: '+91 97654 32110', mobile: '+91 97654 32110', address: 'Shop 7, Central Avenue, Nagpur 440018', category: 'Installation', ...meta },
+        { id: 'CON-0003', name: 'Precision Elevator Components', contact: 'Mahesh Deshpande', phone: '+91 98900 45672', mobile: '+91 98900 45672', address: 'B-22, Bhosari Industrial Estate, Pune 411026', category: 'Other', ...meta },
+        { id: 'CON-0004', name: 'Metro Civil & Shaft Works', contact: 'Imran Shaikh', phone: '+91 97022 81145', mobile: '+91 97022 81145', address: 'Andheri Kurla Road, Mumbai 400072', category: 'Installation', ...meta },
+        { id: 'CON-0005', name: 'Kumar Scrap & Metal Traders', contact: 'Rakesh Kumar', phone: '+91 93245 67890', mobile: '+91 93245 67890', address: 'Itwari Market, Nagpur 440002', category: 'Scrap Holding', ...meta }
       ],
       amcContracts: [
         { id: 'AMC-0001', customerId: 'CUS-0001', projectId: '', elevatorId: 'LFT-0025', customer: 'Sharma Heights Society', startDate: '2026-04-01', endDate: '2027-03-31', pmFrequency: 'Monthly', amcType: 'Comprehensive', amount: 48000, status: 'Active', ...meta },

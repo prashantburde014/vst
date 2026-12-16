@@ -708,14 +708,11 @@
     document.getElementById('convert-quote-summary').textContent = `${quote.id} ${quote.version || 'v1'} · ${quote.customer} · ${quote.liftType} · ${formatMoney(quote.final)}`;
     dialog.dataset.quoteAmount = String(Number(quote.final || 0));
     const employees = document.getElementById('convert-employee-select');
-    employees.innerHTML = '<option value="">Select an employee to assign...</option>' + Store.list('users').filter(user => ['Project Manager','Site Engineer','Coordinator','Supervisor'].includes(user.role)).map(user => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.name)} (${escapeHtml(user.role)})</option>`).join('');
+    employees.innerHTML = '<option value="">Select an employee to assign...</option>' + Store.list('users').map(user => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.name)} (${escapeHtml(user.role)})</option>`).join('');
     document.getElementById('convert-employees-list').innerHTML = '';
     dialog.dataset.employeeIds = '[]';
-    const contractors = document.getElementById('convert-contractor-select');
-    contractors.innerHTML = '<option value="">Select contractor...</option>' + Store.list('contractors').map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}${item.category ? ` (${escapeHtml(item.category)})` : ''}</option>`).join('');
-    document.getElementById('convert-new-contractor-name').value = '';
+    fillConvertContractorSelect('');
     document.getElementById('convert-new-contractor-budget').value = '';
-    setConversionContractorMode('existing');
     document.getElementById('convert-contractors-list').innerHTML = '';
     dialog.dataset.assignments = '[]';
     document.getElementById('convert-quote-total').textContent = formatMoney(quote.final);
@@ -759,14 +756,76 @@
     location.href = `project_detail_v2.html?id=${encodeURIComponent(project.id)}`;
   }
 
+  function fillConvertContractorSelect(selectedId) {
+    const select = document.getElementById('convert-contractor-select');
+    if (!select) return;
+    const contractors = Store.list('contractors')
+      .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    select.innerHTML = '<option value="">Select contractor...</option>'
+      + contractors.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}${item.category ? ` (${escapeHtml(item.category)})` : ''}</option>`).join('')
+      + '<option value="__new__">+ New Contractor...</option>';
+    select.value = contractors.some(item => item.id === selectedId) ? selectedId : '';
+    select.dataset.contractorCount = String(contractors.length);
+  }
+
+  function initializeNewContractorDialog() {
+    const dialog = document.getElementById('new-contractor-dialog');
+    const form = document.getElementById('new-contractor-form');
+    const fieldsList = document.getElementById('nc-fields-list');
+    if (!dialog || !form || !fieldsList) return;
+    const fieldRows = () => [...fieldsList.querySelectorAll('[data-nc-field-row]')];
+    document.getElementById('nc-add-field').addEventListener('click', () => {
+      const row = document.createElement('div');
+      row.className = 'flex gap-2';
+      row.dataset.ncFieldRow = '1';
+      row.innerHTML = '<input data-nc-field-name type="text" placeholder="Name (e.g. GST No)" aria-label="Field name" class="h-10 w-2/5 rounded-lg border border-border px-3 text-sm"><input data-nc-field-value type="text" placeholder="Value" aria-label="Field value" class="h-10 flex-1 rounded-lg border border-border px-3 text-sm"><button type="button" data-nc-remove-field aria-label="Remove field" class="h-10 w-10 shrink-0 rounded-lg border border-border text-on-surface-muted">×</button>';
+      row.querySelector('[data-nc-remove-field]').addEventListener('click', () => row.remove());
+      fieldsList.append(row);
+      row.querySelector('[data-nc-field-name]').focus();
+    });
+    document.getElementById('nc-cancel').addEventListener('click', () => dialog.close());
+    document.getElementById('new-contractor-close').addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = document.getElementById('nc-name').value.trim();
+      if (!name) return;
+      const customFields = {};
+      fieldRows().forEach(row => {
+        const key = row.querySelector('[data-nc-field-name]').value.trim();
+        const value = row.querySelector('[data-nc-field-value]').value.trim();
+        if (key) customFields[key] = value;
+      });
+      const contractor = Store.create('contractors', {
+        name,
+        mobile: document.getElementById('nc-mobile').value.trim(),
+        address: document.getElementById('nc-address').value.trim(),
+        category: document.getElementById('nc-category').value,
+        customFields
+      });
+      form.reset();
+      fieldsList.innerHTML = '';
+      dialog.close();
+      fillConvertContractorSelect(contractor.id);
+      const budget = document.getElementById('convert-new-contractor-budget');
+      if (budget) budget.focus();
+    });
+  }
+
   function initializeProjectConversionDialog() {
     const dialog = document.getElementById('convert-project-dialog');
     const form = document.getElementById('convert-project-form');
     const select = document.getElementById('convert-contractor-select');
     if (!dialog || !form || !select) return;
+    initializeNewContractorDialog();
     const employeeSelect = document.getElementById('convert-employee-select');
-    document.getElementById('convert-mode-existing').addEventListener('click', () => setConversionContractorMode('existing'));
-    document.getElementById('convert-mode-new').addEventListener('click', () => setConversionContractorMode('new'));
+    select.addEventListener('change', () => {
+      if (select.value === '__new__') {
+        select.value = '';
+        document.getElementById('new-contractor-dialog').showModal();
+      } else if (select.value) {
+        document.getElementById('convert-new-contractor-category').value = Store.get('contractors', select.value)?.category || 'Installation';
+      }
+    });
     const assignments = () => JSON.parse(dialog.dataset.assignments || '[]');
     const updateBudget = () => {
       const total = assignments().reduce((sum, item) => sum + Number(item.budget || 0), 0);
@@ -793,20 +852,15 @@
       document.querySelectorAll('[data-remove-employee]').forEach(button => button.addEventListener('click', () => { dialog.dataset.employeeIds = JSON.stringify(JSON.parse(dialog.dataset.employeeIds || '[]').filter(id => id !== button.dataset.removeEmployee)); button.closest('span').remove(); }));
     });
     document.getElementById('convert-contractor-add').addEventListener('click', () => {
-      const newNameInput = document.getElementById('convert-new-contractor-name');
       const category = document.getElementById('convert-new-contractor-category').value;
-      const isNew = dialog.dataset.contractorMode === 'new';
-      const existing = !isNew && select.value ? Store.get('contractors', select.value) : null;
-      const name = isNew ? newNameInput.value.trim() : existing?.name;
-      if (!name) { newNameInput.focus(); return; }
-      const id = existing?.id || `new-${Date.now()}`;
-      const rows = assignments(); if (!rows.some(row => row.id === id)) rows.push({ id, name, category, budget: Number(document.getElementById('convert-new-contractor-budget').value) || 0, phone: existing?.phone || '', address: existing?.address || '' });
-      if (isNew) newNameInput.value = ''; else select.value = '';
-      document.getElementById('convert-new-contractor-budget').value = '';
+      const budgetInput = document.getElementById('convert-new-contractor-budget');
+      const existing = select.value && select.value !== '__new__' ? Store.get('contractors', select.value) : null;
+      if (!existing) { select.focus(); return; }
+      const rows = assignments();
+      if (!rows.some(row => row.id === existing.id)) rows.push({ id: existing.id, name: existing.name, category, budget: Number(budgetInput.value) || 0, phone: existing.mobile || existing.phone || '', address: existing.address || '' });
+      budgetInput.value = '';
+      select.value = '';
       dialog.dataset.assignments = JSON.stringify(rows); renderAssignments();
-    });
-    document.getElementById('convert-contractor-select').addEventListener('change', () => {
-      if (select.value) document.getElementById('convert-new-contractor-category').value = Store.get('contractors', select.value)?.category || 'Installation';
     });
     document.getElementById('convert-project-close').addEventListener('click', () => dialog.close());
     document.getElementById('convert-project-cancel').addEventListener('click', () => dialog.close());
@@ -823,16 +877,6 @@
       dialog.close();
       createProjectFromApprovedQuote(quoteId, contractor);
     });
-  }
-
-  function setConversionContractorMode(mode) {
-    const dialog = document.getElementById('convert-project-dialog');
-    if (!dialog) return;
-    dialog.dataset.contractorMode = mode;
-    document.getElementById('convert-existing-wrap').classList.toggle('hidden', mode !== 'existing');
-    document.getElementById('convert-new-wrap').classList.toggle('hidden', mode !== 'new');
-    document.getElementById('convert-mode-existing').className = `rounded-md px-2.5 py-1 ${mode === 'existing' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-muted'}`;
-    document.getElementById('convert-mode-new').className = `rounded-md px-2.5 py-1 ${mode === 'new' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-muted'}`;
   }
 
   function initializeQuotationEditor() {
@@ -932,21 +976,41 @@
   }
 
   function renderProjectOverview(project) {
+    const assignedEngineers = (project.assignedEmployeeIds || [])
+      .map(id => Store.get('users', id)?.name)
+      .filter(Boolean);
+    const assignedContractors = (project.contractors || [])
+      .map(item => typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name)
+      .filter(Boolean);
+    const primaryContractor = project.contractorName || Store.get('contractors', project.contractorId)?.name;
+    if (primaryContractor && !assignedContractors.includes(primaryContractor)) assignedContractors.unshift(primaryContractor);
+    const supervisor = project.supervisorId ? Store.get('users', project.supervisorId)?.name : '';
+    const advanceReceived = Number(project.advanceReceived) || 0;
+    const orderValue = Number(project.finalValue) || 0;
     const fields = [
-      ['Company', 'VTS LiftCare'], ['Customer / Site', `${project.customer || ''} / ${project.site || ''}`],
-      ['Assigned Contractor', project.contractorName || Store.get('contractors', project.contractorId)?.name || 'Not assigned'],
-      ['Site Address', project.siteAddress], ['Project Manager', project.projectManager],
-      ['Lift Type / Capacity', `${project.liftType || ''} / ${project.capacity || ''}`],
-      ['No. of Stops', project.stops], ['Target Handover', project.targetHandoverDate],
-      ['Order Value', formatMoney(project.finalValue)], ['Advance Received', formatMoney(project.advanceReceived)]
+      ['Company', 'VTS LiftCare'], ['Customer', project.customer || Store.get('customers', project.customerId)?.name], ['Site Address', project.siteAddress || project.site],
+      ['Project Manager', project.projectManager],
+      ['Assigned Contractor(s)', assignedContractors.join(', ') || 'Not assigned'],
+      ['Lift Type / Capacity', `${project.liftType || '-'}${project.capacity ? ` / ${project.capacity}` : ''}`],
+      ['No. of Stops', project.stops],
+      ['Assigned Engineer', assignedEngineers.join(', ') || supervisor || 'Not assigned'],
+      ['Target Handover', project.targetHandoverDate], ['Order Value', formatMoney(orderValue)],
+      ['Advance Received', formatMoney(advanceReceived)], ['Balance Due', formatMoney(Math.max(0, orderValue - advanceReceived))]
     ];
-    document.getElementById('overview-fields').innerHTML = fields.map(([label, value]) =>
-      `<article class="bg-surface border border-border rounded-md p-gutter-md"><p class="text-caption-sm text-on-surface-muted">${escapeHtml(label)}</p><p class="mt-1 font-medium">${escapeHtml(value || '-')}</p></article>`
-    ).join('');
+    document.getElementById('overview-fields').innerHTML = Array.from({ length: Math.ceil(fields.length / 4) }, (_, rowIndex) => {
+      const row = fields.slice(rowIndex * 4, rowIndex * 4 + 4);
+      return `<div class="grid grid-cols-1 gap-x-gutter-md sm:grid-cols-2 md:grid-cols-4">${row.map(([label, value]) =>
+        `<div class="min-w-0 py-gutter-md sm:px-gutter-sm"><dt class="text-caption-sm uppercase tracking-wide text-on-surface-muted">${escapeHtml(label)}</dt><dd class="mt-1 break-words font-medium">${escapeHtml(value || '-')}</dd></div>`
+      ).join('')}</div>`;
+    }).join('');
     const items = projectChecklist(project.id);
     const percent = items.length ? Math.round(items.filter(item => item.done).length * 100 / items.length) : 0;
     document.getElementById('overall-progress').textContent = `${percent}%`;
     document.getElementById('overall-progress-bar').style.width = `${percent}%`;
+    const progressStatus = document.getElementById('overview-progress-status');
+    progressStatus.textContent = project.status === 'Handed over' ? 'Handed over' : ['Ongoing', 'In progress', 'Confirmed'].includes(project.status) ? 'Active' : project.status;
+    const progressStatusStyle = project.status === 'Delayed' ? 'border-rose-200 bg-rose-50 text-rose-700' : project.status === 'Planned' ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700';
+    progressStatus.className = `rounded-full border px-2.5 py-1 text-caption-sm font-medium ${progressStatusStyle}`;
     document.getElementById('planned-actual-dates').textContent = `Planned: ${project.plannedStart || '-'} to ${project.plannedEnd || project.targetHandoverDate || '-'} · Actual: ${project.actualStart || '-'} to ${project.actualEnd || '-'}`;
     const links = [
       ['Lead', project.leadId, project.leadId ? `lead_details_v2.html?id=${encodeURIComponent(project.leadId)}` : ''],
@@ -1015,33 +1079,76 @@
     </article>`).join('') || '<p class="text-caption-sm text-on-surface-muted">No daily reports recorded.</p>';
   }
 
-  function renderMilestones(project) {
-    const tbody = document.getElementById('milestone-rows');
-    tbody.innerHTML = Store.list('milestones', item => item.projectId === project.id).map(item => `<tr data-milestone-id="${escapeHtml(item.id)}" class="border-t border-border">
-      <td class="p-gutter-md">${escapeHtml(item.name)}</td>
-      <td class="p-gutter-md"><input data-field="plannedDate" type="date" value="${escapeHtml(item.plannedDate)}" class="rounded border-border px-2 py-1"></td>
-      <td class="p-gutter-md"><input data-field="actualDate" type="date" value="${escapeHtml(item.actualDate)}" class="rounded border-border px-2 py-1"></td>
-      <td class="p-gutter-md"><span class="text-caption-sm ${item.status === 'Delayed' ? 'text-status-danger-text' : item.status === 'Done' ? 'text-status-success-text' : 'text-on-surface-muted'}">${escapeHtml(item.status)}</span></td>
-      <td class="p-gutter-md"><input data-field="remarks" value="${escapeHtml(item.remarks)}" class="rounded border-border px-2 py-1"></td>
-    </tr>`).join('');
-    tbody.querySelectorAll('[data-field]').forEach(control => control.addEventListener('change', () => {
-      const row = control.closest('[data-milestone-id]');
-      Store.update('milestones', row.dataset.milestoneId, Object.fromEntries([...row.querySelectorAll('[data-field]')].map(field => [field.dataset.field, field.value])));
-      updateProjectMilestones(project.id);
-      renderProject(project.id);
-    }));
-  }
-
   function renderPayments(project) {
     const payments = Store.list('payments', item => item.projectId === project.id);
     const total = Number(project.finalValue) || 0;
-    const received = payments.filter(item => item.type !== 'Contractor' && ['Received','Paid'].includes(item.status)).reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    const receivedTotal = Math.max(received, Number(project.advanceReceived) || 0);
-    const outstanding = Math.max(0, total - receivedTotal);
-    const overdue = payments.filter(item => item.type !== 'Contractor' && item.status !== 'Received' && item.status !== 'Paid' && item.dueDate && item.dueDate < new Date().toISOString().slice(0, 10)).length;
-    const summary = [['Contract Value', formatMoney(total)], ['Received', formatMoney(receivedTotal)], ['Outstanding', formatMoney(outstanding)], ['Overdue', overdue]];
-    document.getElementById('payment-summary').innerHTML = summary.map(([label, value]) => `<article class="bg-surface border border-border rounded-md p-gutter-lg"><p class="text-caption-sm text-on-surface-muted">${label}</p><p class="font-title text-title-lg mt-1">${value}</p></article>`).join('');
-    document.getElementById('payment-rows').innerHTML = payments.slice().sort((a,b) => (b.dueDate || '').localeCompare(a.dueDate || '')).map(item => `<tr class="border-t border-border"><td class="p-gutter-md">${escapeHtml(item.type)}</td><td class="p-gutter-md">${escapeHtml(item.milestone)}</td><td class="p-gutter-md">${escapeHtml(item.dueDate)}</td><td class="p-gutter-md">${formatMoney(item.amount)}</td><td class="p-gutter-md">${escapeHtml(item.status)}</td><td class="p-gutter-md">${escapeHtml(item.contractor || '-')}</td></tr>`).join('');
+    const collected = payments.filter(item => item.type !== 'Contractor' && ['Received', 'Paid'].includes(item.status)).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const receivedTotal = Math.max(collected, Number(project.advanceReceived) || 0);
+    const customerDue = Math.max(0, total - receivedTotal);
+    const collectionPercent = total > 0 ? Math.min(100, Math.round(receivedTotal * 100 / total)) : 0;
+    const contractorPayments = payments.filter(item => item.type === 'Contractor');
+    const paidStatuses = ['Paid', 'Received'];
+    const paidTotal = contractorPayments.filter(item => paidStatuses.includes(item.status)).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const contractorAssignments = (project.contractors || []).map(item => {
+      const record = typeof item === 'string' ? Store.get('contractors', item) : item;
+      return record ? { id: record.id || '', name: record.name || Store.get('contractors', record.id)?.name || 'Contractor', budget: Number(record.budget) || 0 } : null;
+    }).filter(Boolean);
+    const primaryName = project.contractorName || Store.get('contractors', project.contractorId)?.name;
+    if (!contractorAssignments.length && primaryName) contractorAssignments.push({ id: project.contractorId || '', name: primaryName, budget: 0 });
+    contractorPayments.forEach(payment => {
+      const name = payment.contractor || Store.get('contractors', payment.contractorId)?.name || 'Unassigned contractor';
+      if (!contractorAssignments.some(item => item.name === name)) contractorAssignments.push({ id: payment.contractorId || '', name, budget: 0 });
+    });
+    const dueTotal = contractorAssignments.reduce((sum, contractor) => {
+      const rows = contractorPayments.filter(payment => (payment.contractor || Store.get('contractors', payment.contractorId)?.name || '') === contractor.name);
+      const paid = rows.filter(payment => paidStatuses.includes(payment.status)).reduce((amount, payment) => amount + Number(payment.amount || 0), 0);
+      const scheduledDue = rows.filter(payment => !paidStatuses.includes(payment.status)).reduce((amount, payment) => amount + Number(payment.amount || 0), 0);
+      return sum + (contractor.budget > 0 ? Math.max(0, contractor.budget - paid) : scheduledDue);
+    }, 0);
+    const contractorBudget = contractorAssignments.reduce((sum, item) => sum + item.budget, 0);
+    const committedTotal = contractorPayments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const contractorActuals = contractorAssignments.map(contractor => ({
+      contractor,
+      committed: contractorPayments.filter(payment => (payment.contractor || Store.get('contractors', payment.contractorId)?.name || '') === contractor.name).reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
+    }));
+    const overallOverrun = contractorActuals.reduce((sum, item) => sum + (item.contractor.budget > 0 ? Math.max(0, item.committed - item.contractor.budget) : 0), 0);
+    const margin = total - Math.max(contractorBudget, committedTotal);
+    const marginPercent = total > 0 ? Math.round(margin * 100 / total) : 0;
+    const overdue = payments.filter(item => !['Received', 'Paid'].includes(item.status) && item.dueDate && item.dueDate < new Date().toISOString().slice(0, 10)).length;
+    const spendPercent = contractorBudget > 0 ? Math.min(100, Math.round(committedTotal * 100 / contractorBudget)) : 0;
+    const health = overallOverrun > 0 || overdue > 0 || margin < 0 ? 'At Risk' : 'Healthy';
+    document.getElementById('kpiProjectValue').textContent = formatMoney(total);
+    document.getElementById('kpiCustReceived').textContent = formatMoney(receivedTotal);
+    document.getElementById('kpiCustDue').textContent = formatMoney(customerDue);
+    document.getElementById('collectionPctBadge').textContent = `${collectionPercent}% collected`;
+    document.getElementById('collectionBar').style.width = `${collectionPercent}%`;
+    document.getElementById('kpiTotalBudget').textContent = formatMoney(contractorBudget);
+    document.getElementById('kpiContPaid').textContent = formatMoney(paidTotal);
+    document.getElementById('kpiContDue').textContent = formatMoney(dueTotal);
+    document.getElementById('contractorSpendBar').style.width = `${spendPercent}%`;
+    const overBudgetBadge = document.getElementById('kpiOverBudgetBadge');
+    overBudgetBadge.textContent = `Over Budget: ${formatMoney(overallOverrun)}`;
+    overBudgetBadge.className = `rounded-full border px-2 py-0.5 text-caption-sm font-semibold ${overallOverrun ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`;
+    document.getElementById('kpiMargin').textContent = formatMoney(margin);
+    document.getElementById('kpiMargin').className = `mt-0.5 text-base font-bold tabular-nums ${margin < 0 ? 'text-rose-700' : 'text-emerald-700'}`;
+    document.getElementById('kpiOverdue').textContent = String(overdue);
+    document.getElementById('kpiOverdue').className = `mt-0.5 text-base font-bold tabular-nums ${overdue ? 'text-rose-700' : ''}`;
+    document.getElementById('marginPercentNote').textContent = `${marginPercent}% estimated gross margin after contractor allocation`;
+    const healthBadge = document.getElementById('projectHealthBadge');
+    healthBadge.textContent = health;
+    healthBadge.className = `rounded-full border px-2 py-0.5 text-caption-sm font-semibold ${health === 'Healthy' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`;
+    document.getElementById('payment-rows').innerHTML = payments.slice().sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || '')).map(item => {
+      const late = !['Received', 'Paid'].includes(item.status) && item.dueDate && item.dueDate < new Date().toISOString().slice(0, 10);
+      const statusTone = ['Received', 'Paid'].includes(item.status) ? 'text-emerald-700' : late ? 'text-rose-700' : 'text-amber-700';
+      return `<tr class="border-t border-border ${late ? 'bg-rose-50/60' : 'hover:bg-slate-50/60'}"><td class="px-gutter-md py-gutter-md">${escapeHtml(item.type === 'Contractor' ? 'Contractor payment' : 'Customer milestone')}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.milestone)}</td><td class="px-gutter-md py-gutter-md text-right tabular-nums">${formatMoney(item.amount)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.dueDate || '-')}</td><td class="px-gutter-md py-gutter-md font-medium ${statusTone}">${escapeHtml(item.status)}${late ? ' · Overdue' : ''}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.contractor || '-')}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.remarks || '-')}</td></tr>`;
+    }).join('') || '<tr><td class="p-gutter-md text-on-surface-muted" colspan="7">No payment history yet.</td></tr>';
+    const paymentForSelect = document.getElementById('payment-for-select');
+    const currentValue = paymentForSelect.value;
+    paymentForSelect.innerHTML = '<option value="customer">Customer</option><optgroup label="Contractors">'
+      + contractorAssignments.map(item => `<option value="contractor:${escapeHtml(encodeURIComponent(item.name))}">${escapeHtml(item.name)}</option>`).join('')
+      + '</optgroup><option value="new">+ Add New Name</option>';
+    if ([...paymentForSelect.options].some(option => option.value === currentValue)) paymentForSelect.value = currentValue;
+    document.getElementById('payment-modal-project').textContent = `${project.id} · ${project.name || project.customer || 'Installation Project'}`;
   }
 
   function renderAudit(project) {
@@ -1060,7 +1167,6 @@
     renderProjectOverview(current);
     renderChecklist(current);
     renderDailyReports(current);
-    renderMilestones(current);
     renderPayments(current);
     renderAudit(current);
   }
@@ -1079,6 +1185,11 @@
       document.querySelectorAll('.project-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `panel-${button.dataset.tab}`));
     }));
     renderProject(projectId);
+    window.addEventListener('storage', event => {
+      if (!event.key || ['liftcare_v3_payments', 'liftcare_v3_projects', 'liftcare_v3_contractors'].includes(event.key)) {
+        renderProject(projectId);
+      }
+    });
 
     const contractorSelect = document.querySelector('#daily-report-form [name="contractorId"]');
     contractorSelect.innerHTML = '<option value="">Select contractor</option>' + Store.list('contractors').map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('');
@@ -1108,16 +1219,48 @@
     });
 
     const paymentForm = document.getElementById('payment-form');
+    const paymentModal = document.getElementById('paymentModal');
+    const paymentForSelect = document.getElementById('payment-for-select');
+    const newPayeeWrap = document.getElementById('new-payee-wrap');
+    const newPayeeInput = document.getElementById('pay-new-name');
+    const updatePaymentTypeFields = () => {
+      const contractorPayment = paymentForSelect.value !== 'customer';
+      const isNewPayee = paymentForSelect.value === 'new';
+      newPayeeWrap.classList.toggle('hidden', !isNewPayee);
+      newPayeeInput.required = isNewPayee;
+      paymentForm.elements.status.value = contractorPayment ? 'Paid' : 'Received';
+      paymentForm.elements.milestone.value = contractorPayment ? 'Contractor payment' : 'Customer receipt';
+    };
+    paymentForSelect.addEventListener('change', updatePaymentTypeFields);
+    updatePaymentTypeFields();
+    document.getElementById('add-payment-button').addEventListener('click', () => {
+      if (!paymentModal.open) paymentModal.showModal();
+      paymentForSelect.focus();
+    });
+    const closePaymentModal = () => { if (paymentModal.open) paymentModal.close(); };
+    document.getElementById('payment-modal-close').addEventListener('click', closePaymentModal);
+    document.getElementById('payment-modal-cancel').addEventListener('click', closePaymentModal);
+    paymentModal.addEventListener('click', event => { if (event.target === paymentModal) closePaymentModal(); });
+    document.getElementById('pay-mode-select').addEventListener('change', event => {
+      const remarks = document.getElementById('pay-remarks');
+      remarks.placeholder = event.target.value === 'Online / UPI' ? 'UTR / Transaction ID or note...' : event.target.value === 'Cheque' ? 'Cheque No. & Bank name...' : 'Receipt no. or cash note...';
+    });
     paymentForm.addEventListener('submit', event => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(paymentForm).entries());
-      const payment = Store.create('payments', { ...values, projectId, customerId: project.customerId, amount: Number(values.amount) || 0 });
-      if (payment.type !== 'Contractor' && ['Received','Paid'].includes(payment.status)) {
+      const { paymentFor, payNewName, ...paymentValues } = values;
+      const type = paymentFor === 'customer' ? 'Customer' : 'Contractor';
+      const contractor = paymentFor.startsWith('contractor:') ? decodeURIComponent(paymentFor.slice('contractor:'.length)) : paymentFor === 'new' ? payNewName.trim() : '';
+      const payment = Store.create('payments', { ...paymentValues, type, contractor, projectId, customerId: project.customerId, amount: Number(values.amount) || 0 });
+      if (payment.type !== 'Contractor' && ['Received', 'Paid'].includes(payment.status)) {
         const received = Store.list('payments', item => item.projectId === projectId && item.type !== 'Contractor' && ['Received','Paid'].includes(item.status))
           .reduce((sum, item) => sum + Number(item.amount || 0), 0);
         Store.update('projects', projectId, { advanceReceived: Math.max(Number(project.advanceReceived) || 0, received) });
       }
+      closePaymentModal();
       paymentForm.reset();
+      paymentForSelect.value = 'customer';
+      updatePaymentTypeFields();
       renderProject(projectId);
     });
 
