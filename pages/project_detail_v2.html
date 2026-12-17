@@ -127,6 +127,15 @@
           <dl id="overview-fields" class="divide-y divide-border"></dl>
         </section>
         <section class="project-overview-card bg-surface border border-border rounded-md p-gutter-lg">
+          <div class="mb-gutter-md"><h2 class="font-body font-semibold">Project Contractors</h2><p class="mt-1 text-caption-sm text-on-surface-muted">Add or assign contractors at any stage of the project.</p></div>
+          <form id="project-contractor-form" class="grid grid-cols-1 gap-gutter-md md:grid-cols-[1fr_1fr_auto] md:items-end">
+            <label class="text-caption-sm">Existing contractor<select id="project-contractor-select" class="mt-1 w-full rounded border-border"><option value="">Choose contractor...</option></select></label>
+            <label class="text-caption-sm">Or add a new contractor<input id="project-contractor-new" type="text" placeholder="Contractor name" class="mt-1 w-full rounded border-border"></label>
+            <button type="submit" class="rounded-md bg-red-700 px-gutter-lg py-gutter-sm text-caption-sm font-semibold text-white hover:bg-red-800">Assign Contractor</button>
+          </form>
+          <p id="project-contractor-feedback" class="mt-2 text-caption-sm text-emerald-700" aria-live="polite"></p>
+        </section>
+        <section class="project-overview-card bg-surface border border-border rounded-md p-gutter-lg">
           <h2 class="font-body font-semibold mb-gutter-md">Linked Records</h2>
           <div id="linked-records" class="flex flex-wrap gap-gutter-lg text-caption-sm"></div>
         </section>

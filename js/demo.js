@@ -1184,8 +1184,8 @@
       const statusTone = ['Received', 'Paid'].includes(item.status) ? 'text-emerald-700' : 'text-amber-700';
       return `<tr class="border-t border-border hover:bg-slate-50/60"><td class="px-gutter-md py-gutter-md font-medium">${escapeHtml(payee)}</td><td class="px-gutter-md py-gutter-md text-right tabular-nums">${formatMoney(item.amount)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(date)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.paymentMode || '-')}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.remarks || '-')}</td><td class="px-gutter-md py-gutter-md font-medium ${statusTone}">${escapeHtml(item.status || 'Pending')}</td></tr>`;
     }).join('') || '<tr><td class="p-gutter-md text-center text-on-surface-muted" colspan="6">No payments match these filters.</td></tr>';
-    const totalPaid = historyRows.filter(({ item }) => item.status === 'Paid').reduce((sum, { item }) => sum + Number(item.amount || 0), 0);
-    document.getElementById('payment-history-total').innerHTML = `<tr><td class="px-gutter-md py-gutter-md font-semibold" colspan="5">Total Paid (${historyRows.length} shown)</td><td class="px-gutter-md py-gutter-md text-right font-bold tabular-nums text-emerald-700">${formatMoney(totalPaid)}</td></tr>`;
+    const totalPaid = historyRows.filter(({ item }) => item.status === 'Paid' || (item.type !== 'Contractor' && item.status === 'Received')).reduce((sum, { item }) => sum + Number(item.amount || 0), 0);
+    document.getElementById('payment-history-total').innerHTML = `<tr><td class="px-gutter-md py-gutter-md font-semibold" colspan="5">Total Received / Paid (${historyRows.length} shown)</td><td class="px-gutter-md py-gutter-md text-right font-bold tabular-nums text-emerald-700">${formatMoney(totalPaid)}</td></tr>`;
     document.getElementById('payment-modal-project').textContent = `${project.id} · ${project.name || project.customer || 'Installation Project'}`;
   }
 
@@ -1203,6 +1203,20 @@
     document.getElementById('project-title').textContent = `${current.id} · ${current.name || current.customer || 'Installation Project'}`;
     document.getElementById('project-subtitle').textContent = `${current.customer || ''} · ${current.site || ''}`;
     renderProjectOverview(current);
+    const projectContractorSelect = document.getElementById('project-contractor-select');
+    if (projectContractorSelect) {
+      const selectedContractor = projectContractorSelect.value;
+      const contractors = Store.list('contractors').slice().sort((a, b) => a.name.localeCompare(b.name));
+      projectContractorSelect.replaceChildren(new Option('Choose contractor...', ''), ...contractors.map(item => new Option(item.name, item.id)));
+      if (contractors.some(item => item.id === selectedContractor)) projectContractorSelect.value = selectedContractor;
+    }
+    const reportContractorSelect = document.querySelector('#daily-report-form [name="contractorId"]');
+    if (reportContractorSelect) {
+      const selectedContractor = reportContractorSelect.value;
+      const contractors = Store.list('contractors').slice().sort((a, b) => a.name.localeCompare(b.name));
+      reportContractorSelect.replaceChildren(new Option('Select contractor', ''), ...contractors.map(item => new Option(item.name, item.id)));
+      if (contractors.some(item => item.id === selectedContractor)) reportContractorSelect.value = selectedContractor;
+    }
     renderChecklist(current);
     renderDailyReports(current);
     renderPayments(current);
@@ -1222,6 +1236,32 @@
       document.querySelectorAll('.project-tab').forEach(tab => tab.setAttribute('aria-selected', String(tab === button)));
       document.querySelectorAll('.project-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `panel-${button.dataset.tab}`));
     }));
+    const projectContractorForm = document.getElementById('project-contractor-form');
+    projectContractorForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const latestProject = Store.get('projects', projectId);
+      const name = document.getElementById('project-contractor-new').value.trim();
+      const contractorSelect = document.getElementById('project-contractor-select');
+      let contractor = name
+        ? Store.list('contractors', item => item.name.toLowerCase() === name.toLowerCase())[0] || Store.create('contractors', { name, category: 'Installation' })
+        : Store.get('contractors', contractorSelect.value);
+      if (!contractor) {
+        document.getElementById('project-contractor-feedback').textContent = 'Choose an existing contractor or enter a new name.';
+        return;
+      }
+      const assignments = Array.isArray(latestProject.contractors) ? latestProject.contractors.slice() : [];
+      const alreadyAssigned = assignments.some(item => {
+        const assignedName = typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name;
+        return assignedName?.toLowerCase() === contractor.name.toLowerCase();
+      }) || latestProject.contractorId === contractor.id || latestProject.contractorName?.toLowerCase() === contractor.name.toLowerCase();
+      if (!alreadyAssigned) {
+        assignments.push({ id: contractor.id, name: contractor.name, category: contractor.category || 'Installation', budget: 0 });
+        Store.update('projects', projectId, { contractors: assignments });
+      }
+      projectContractorForm.reset();
+      document.getElementById('project-contractor-feedback').textContent = alreadyAssigned ? `${contractor.name} is already assigned to this project.` : `${contractor.name} assigned to this project.`;
+      renderProject(projectId);
+    });
     renderProject(projectId);
     window.addEventListener('storage', event => {
       if (!event.key || ['liftcare_v3_payments', 'liftcare_v3_projects', 'liftcare_v3_contractors'].includes(event.key)) {
@@ -1300,8 +1340,25 @@
       const values = Object.fromEntries(new FormData(paymentForm).entries());
       const { paymentFor, payNewName, ...paymentValues } = values;
       const type = paymentFor === 'customer' ? 'Customer' : 'Contractor';
-      const contractor = paymentFor.startsWith('contractor:') ? decodeURIComponent(paymentFor.slice('contractor:'.length)) : paymentFor === 'new' ? payNewName.trim() : '';
-      const payment = Store.create('payments', { ...paymentValues, type, contractor, projectId, customerId: project.customerId, amount: Number(values.amount) || 0 });
+      let contractor = '';
+      let contractorId = '';
+      if (paymentFor.startsWith('contractor:')) {
+        contractor = decodeURIComponent(paymentFor.slice('contractor:'.length));
+        contractorId = Store.list('contractors', item => item.name === contractor)[0]?.id || '';
+      } else if (paymentFor === 'new') {
+        contractor = payNewName.trim();
+        let record = Store.list('contractors', item => item.name.toLowerCase() === contractor.toLowerCase())[0];
+        if (!record) record = Store.create('contractors', { name: contractor, category: 'Installation' });
+        contractor = record.name;
+        contractorId = record.id;
+        const latestProject = Store.get('projects', projectId);
+        const assignments = Array.isArray(latestProject.contractors) ? latestProject.contractors.slice() : [];
+        if (!assignments.some(item => (typeof item === 'string' ? Store.get('contractors', item)?.name : item?.name || Store.get('contractors', item?.id)?.name)?.toLowerCase() === contractor.toLowerCase())) {
+          assignments.push({ id: contractorId, name: contractor, budget: 0 });
+          Store.update('projects', projectId, { contractors: assignments });
+        }
+      }
+      const payment = Store.create('payments', { ...paymentValues, type, contractor, contractorId, projectId, customerId: project.customerId, amount: Number(values.amount) || 0 });
       if (payment.type !== 'Contractor' && ['Received', 'Paid'].includes(payment.status)) {
         const received = Store.list('payments', item => item.projectId === projectId && item.type !== 'Contractor' && ['Received','Paid'].includes(item.status))
           .reduce((sum, item) => sum + Number(item.amount || 0), 0);
