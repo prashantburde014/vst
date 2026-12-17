@@ -1079,7 +1079,22 @@
     </article>`).join('') || '<p class="text-caption-sm text-on-surface-muted">No daily reports recorded.</p>';
   }
 
+  function ensureProjectAdvancePayment(project) {
+    const advance = Number(project.advanceReceived) || 0;
+    if (advance <= 0) return;
+    const received = Store.list('payments', item => item.projectId === project.id && item.type !== 'Contractor' && ['Received', 'Paid'].includes(item.status))
+      .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const unlistedAdvance = Math.max(0, advance - received);
+    if (unlistedAdvance <= 0) return;
+    Store.create('payments', {
+      projectId: project.id, customerId: project.customerId, type: 'Customer', contractor: '',
+      milestone: 'Project advance', amount: unlistedAdvance, paymentDate: '-', paymentMode: '',
+      status: 'Received', remarks: 'Advance recorded on project; original payment details were not stored'
+    });
+  }
+
   function renderPayments(project) {
+    ensureProjectAdvancePayment(project);
     const payments = Store.list('payments', item => item.projectId === project.id);
     const total = Number(project.finalValue) || 0;
     const collected = payments.filter(item => item.type !== 'Contractor' && ['Received', 'Paid'].includes(item.status)).reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -1137,17 +1152,40 @@
     const healthBadge = document.getElementById('projectHealthBadge');
     healthBadge.textContent = health;
     healthBadge.className = `rounded-full border px-2 py-0.5 text-caption-sm font-semibold ${health === 'Healthy' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`;
-    document.getElementById('payment-rows').innerHTML = payments.slice().sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || '')).map(item => {
-      const late = !['Received', 'Paid'].includes(item.status) && item.dueDate && item.dueDate < new Date().toISOString().slice(0, 10);
-      const statusTone = ['Received', 'Paid'].includes(item.status) ? 'text-emerald-700' : late ? 'text-rose-700' : 'text-amber-700';
-      return `<tr class="border-t border-border ${late ? 'bg-rose-50/60' : 'hover:bg-slate-50/60'}"><td class="px-gutter-md py-gutter-md">${escapeHtml(item.type === 'Contractor' ? 'Contractor payment' : 'Customer milestone')}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.milestone)}</td><td class="px-gutter-md py-gutter-md text-right tabular-nums">${formatMoney(item.amount)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.dueDate || '-')}</td><td class="px-gutter-md py-gutter-md font-medium ${statusTone}">${escapeHtml(item.status)}${late ? ' · Overdue' : ''}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.contractor || '-')}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.remarks || '-')}</td></tr>`;
-    }).join('') || '<tr><td class="p-gutter-md text-on-surface-muted" colspan="7">No payment history yet.</td></tr>';
     const paymentForSelect = document.getElementById('payment-for-select');
     const currentValue = paymentForSelect.value;
-    paymentForSelect.innerHTML = '<option value="customer">Customer</option><optgroup label="Contractors">'
+    const customerName = project.customer || Store.get('customers', project.customerId)?.name || 'Customer';
+    paymentForSelect.innerHTML = `<option value="customer">Customer — ${escapeHtml(customerName)}</option><optgroup label="Contractors">`
       + contractorAssignments.map(item => `<option value="contractor:${escapeHtml(encodeURIComponent(item.name))}">${escapeHtml(item.name)}</option>`).join('')
       + '</optgroup><option value="new">+ Add New Name</option>';
     if ([...paymentForSelect.options].some(option => option.value === currentValue)) paymentForSelect.value = currentValue;
+
+    const contractorFilter = document.getElementById('payment-contractor-filter');
+    const selectedContractor = contractorFilter.value;
+    contractorFilter.innerHTML = '<option value="">All contractors</option><option value="customer">Customer</option>'
+      + contractorAssignments.map(item => `<option value="contractor:${escapeHtml(encodeURIComponent(item.name))}">${escapeHtml(item.name)}</option>`).join('');
+    if ([...contractorFilter.options].some(option => option.value === selectedContractor)) contractorFilter.value = selectedContractor;
+    const searchTerm = document.getElementById('payment-history-search').value.trim().toLowerCase();
+    const modeFilter = document.getElementById('payment-mode-filter').value;
+    const contractorFilterValue = contractorFilter.value;
+    const historyRows = payments.map(item => {
+      const contractorName = item.contractor || Store.get('contractors', item.contractorId)?.name || '';
+      const isContractorPayment = item.type === 'Contractor';
+      const payee = isContractorPayment ? contractorName || 'Unassigned contractor' : `Customer — ${customerName}`;
+      const date = item.paymentDate || item.dueDate || String(item.createdAt || item.updatedAt || '').slice(0, 10) || '-';
+      return { item, payee, date, isContractorPayment };
+    }).filter(({ item, payee, date, isContractorPayment }) => {
+      const matchesSearch = !searchTerm || [payee, item.amount, date, item.paymentMode, item.remarks, item.status].some(value => String(value || '').toLowerCase().includes(searchTerm));
+      const matchesMode = !modeFilter || item.paymentMode === modeFilter;
+      const matchesContractor = !contractorFilterValue || (contractorFilterValue === 'customer' ? !isContractorPayment : `contractor:${encodeURIComponent(payee)}` === contractorFilterValue);
+      return matchesSearch && matchesMode && matchesContractor;
+    }).sort((a, b) => b.date.localeCompare(a.date));
+    document.getElementById('payment-rows').innerHTML = historyRows.map(({ item, payee, date }) => {
+      const statusTone = ['Received', 'Paid'].includes(item.status) ? 'text-emerald-700' : 'text-amber-700';
+      return `<tr class="border-t border-border hover:bg-slate-50/60"><td class="px-gutter-md py-gutter-md font-medium">${escapeHtml(payee)}</td><td class="px-gutter-md py-gutter-md text-right tabular-nums">${formatMoney(item.amount)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(date)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.paymentMode || '-')}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.remarks || '-')}</td><td class="px-gutter-md py-gutter-md font-medium ${statusTone}">${escapeHtml(item.status || 'Pending')}</td></tr>`;
+    }).join('') || '<tr><td class="p-gutter-md text-center text-on-surface-muted" colspan="6">No payments match these filters.</td></tr>';
+    const totalPaid = historyRows.filter(({ item }) => item.status === 'Paid').reduce((sum, { item }) => sum + Number(item.amount || 0), 0);
+    document.getElementById('payment-history-total').innerHTML = `<tr><td class="px-gutter-md py-gutter-md font-semibold" colspan="5">Total Paid (${historyRows.length} shown)</td><td class="px-gutter-md py-gutter-md text-right font-bold tabular-nums text-emerald-700">${formatMoney(totalPaid)}</td></tr>`;
     document.getElementById('payment-modal-project').textContent = `${project.id} · ${project.name || project.customer || 'Installation Project'}`;
   }
 
@@ -1228,12 +1266,15 @@
       const isNewPayee = paymentForSelect.value === 'new';
       newPayeeWrap.classList.toggle('hidden', !isNewPayee);
       newPayeeInput.required = isNewPayee;
-      paymentForm.elements.status.value = contractorPayment ? 'Paid' : 'Received';
-      paymentForm.elements.milestone.value = contractorPayment ? 'Contractor payment' : 'Customer receipt';
+      const status = paymentForm.elements.status;
+      const currentStatus = status.value;
+      status.innerHTML = contractorPayment ? '<option>Pending</option><option>Paid</option>' : '<option>Pending</option><option>Received</option>';
+      status.value = [...status.options].some(option => option.value === currentStatus) ? currentStatus : contractorPayment ? 'Paid' : 'Received';
     };
     paymentForSelect.addEventListener('change', updatePaymentTypeFields);
     updatePaymentTypeFields();
     document.getElementById('add-payment-button').addEventListener('click', () => {
+      paymentForm.elements.paymentDate.value = new Date().toISOString().slice(0, 10);
       if (!paymentModal.open) paymentModal.showModal();
       paymentForSelect.focus();
     });
@@ -1244,6 +1285,15 @@
     document.getElementById('pay-mode-select').addEventListener('change', event => {
       const remarks = document.getElementById('pay-remarks');
       remarks.placeholder = event.target.value === 'Online / UPI' ? 'UTR / Transaction ID or note...' : event.target.value === 'Cheque' ? 'Cheque No. & Bank name...' : 'Receipt no. or cash note...';
+    });
+    document.getElementById('payment-history-search').addEventListener('input', () => renderPayments(Store.get('projects', projectId)));
+    document.getElementById('payment-mode-filter').addEventListener('change', () => renderPayments(Store.get('projects', projectId)));
+    document.getElementById('payment-contractor-filter').addEventListener('change', () => renderPayments(Store.get('projects', projectId)));
+    document.getElementById('reset-payment-filters').addEventListener('click', () => {
+      document.getElementById('payment-history-search').value = '';
+      document.getElementById('payment-mode-filter').value = '';
+      document.getElementById('payment-contractor-filter').value = '';
+      renderPayments(Store.get('projects', projectId));
     });
     paymentForm.addEventListener('submit', event => {
       event.preventDefault();
@@ -1328,6 +1378,17 @@
     tbody.querySelectorAll('tr[data-project-id]').forEach(row => row.addEventListener('click', () => {
       location.href = `project_detail_v2.html?id=${encodeURIComponent(row.dataset.projectId)}`;
     }));
+    const projectRows = [...tbody.querySelectorAll('tr[data-project-id]')];
+    const setOptions = (selectId, label, values) => {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      const selected = select.value;
+      select.replaceChildren(new Option(label, ''), ...[...new Set(values.filter(Boolean))].sort().map(value => new Option(value, value)));
+      if ([...select.options].some(option => option.value === selected)) select.value = selected;
+    };
+    setOptions('proj-manager-filter', 'All managers', projectRows.map(row => row.cells[3]?.textContent.trim()));
+    setOptions('proj-status-filter', 'All statuses', projectRows.map(row => row.dataset.status));
+    if (typeof window.applyProjectFilters === 'function') window.applyProjectFilters();
     const quoteSelect = document.getElementById('proj-quote-v2');
     if (quoteSelect && quoteSelect.options.length <= 1) {
       Store.list('quotations', quote => quote.status === 'Approved').forEach(quote => {
@@ -1393,6 +1454,15 @@
       <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">${item.budget ? `₹ ${escapeHtml(Number(item.budget).toLocaleString('en-IN'))}` : '—'}</td>
       <td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full ${statusClasses[item.status] || 'bg-surface-subtle text-on-surface-muted'} font-caption text-caption-sm">${escapeHtml(item.status)}</span></td>
     </tr>`).join('');
+    const modRows = [...tbody.querySelectorAll('tr')].filter(row => row.cells.length >= 6);
+    const modStatusFilter = document.getElementById('mod-status-filter');
+    if (modStatusFilter) {
+      const selected = modStatusFilter.value;
+      const values = [...new Set(modRows.map(row => row.cells[5]?.textContent.trim()).filter(Boolean))].sort();
+      modStatusFilter.replaceChildren(new Option('All statuses', ''), ...values.map(value => new Option(value, value)));
+      if (values.includes(selected)) modStatusFilter.value = selected;
+    }
+    if (typeof window.applyModernizationFilters === 'function') window.applyModernizationFilters();
   }
 
   function saveModernization() {
@@ -1419,12 +1489,6 @@
       const label = button.textContent.trim();
       if (label === 'In Progress') button.textContent = 'Ongoing';
       if (label === 'Done') button.textContent = 'Handed over';
-      button.addEventListener('click', () => {
-        const selected = button.textContent.trim();
-        document.querySelectorAll('#proj-tbody tr').forEach(row => {
-          row.style.display = selected === 'All Projects' || row.dataset.status === selected ? '' : 'none';
-        });
-      });
     });
   }
 
@@ -1447,13 +1511,26 @@
         <td class="px-gutter-lg py-gutter-md">${escapeHtml(contract.status)}</td>
       </tr>`;
     }).join('');
+    const amcRows = [...body.querySelectorAll('tr')];
+    const typeFilter = document.getElementById('amc-type-filter');
+    const statusFilter = document.getElementById('amc-status-filter');
+    [[typeFilter, 'All types', row => row.cells[3]?.textContent.trim().split(' · ')[0]], [statusFilter, 'All statuses', row => row.dataset.status]].forEach(([select, label, valueForRow]) => {
+      if (!select) return;
+      const selected = select.value;
+      const values = [...new Set(amcRows.map(valueForRow).filter(Boolean))].sort();
+      select.replaceChildren(new Option(label, ''), ...values.map(value => new Option(value, value)));
+      if (values.includes(selected)) select.value = selected;
+    });
+    if (typeof window.applyAmcFilters === 'function') window.applyAmcFilters();
     const scheduleBody = document.querySelector('#panel-schedule tbody');
     if (scheduleBody) scheduleBody.innerHTML = Store.list('pmVisits').map(visit => {
       const elevator = Store.get('elevators', visit.elevatorId);
       return `<tr><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.date)}</td><td class="px-gutter-lg py-gutter-md"><a class="text-primary" href="elevator_detail_lft_0025_v2.html?id=${encodeURIComponent(visit.elevatorId)}">${escapeHtml(visit.elevatorId)}</a></td><td class="px-gutter-lg py-gutter-md">${escapeHtml(elevator?.site || '')}</td><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.technician || '')}</td><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.status)}</td></tr>`;
     }).join('');
+    if (typeof window.applyAmcTableFilters === 'function') window.applyAmcTableFilters('schedule');
     const visitsBody = document.querySelector('#panel-visits tbody');
-    if (visitsBody) visitsBody.innerHTML = Store.list('pmVisits').slice().reverse().map(visit => `<tr><td class="px-gutter-lg py-gutter-md text-primary">${escapeHtml(visit.id)}</td><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.date)}</td><td class="px-gutter-lg py-gutter-md"><a href="elevator_detail_lft_0025_v2.html?id=${encodeURIComponent(visit.elevatorId)}">${escapeHtml(visit.elevatorId)}</a></td><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.technician)}</td><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.remarks || visit.status)}</td></tr>`).join('');
+    if (visitsBody) visitsBody.innerHTML = Store.list('pmVisits').slice().reverse().map(visit => `<tr data-status="${escapeHtml(visit.status)}"><td class="px-gutter-lg py-gutter-md text-primary">${escapeHtml(visit.id)}</td><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.date)}</td><td class="px-gutter-lg py-gutter-md"><a href="elevator_detail_lft_0025_v2.html?id=${encodeURIComponent(visit.elevatorId)}">${escapeHtml(visit.elevatorId)}</a></td><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.technician)}</td><td class="px-gutter-lg py-gutter-md">${escapeHtml(visit.remarks || visit.status)}</td></tr>`).join('');
+    if (typeof window.applyAmcTableFilters === 'function') window.applyAmcTableFilters('visits');
     const active = Store.list('amcContracts', item => item.status === 'Active').length;
     const due = Store.list('amcContracts', item => item.endDate && item.endDate <= new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)).length;
     const completed = Store.list('pmVisits', item => item.status === 'Completed').length;
@@ -1562,7 +1639,7 @@
     tbody.innerHTML = Store.listForUser('tickets').map(ticket => {
       const elevator = Store.get('elevators', ticket.elevatorId);
       const status = ticket.status === 'Completed' || ticket.status === 'Resolved' ? 'Done' : ticket.status === 'Open' ? 'Pending' : ticket.status;
-      return `<tr data-ticket-id="${escapeHtml(ticket.id)}" data-status="${escapeHtml(status)}">
+      return `<tr data-ticket-id="${escapeHtml(ticket.id)}" data-status="${escapeHtml(status)}" data-priority="${escapeHtml(ticket.priority || 'Normal')}" data-assignment="${ticket.technician && ticket.technician !== 'Unassigned' ? 'Assigned' : 'Unassigned'}">
         <td class="px-gutter-lg py-gutter-md text-primary font-medium">${escapeHtml(ticket.id)}</td>
         <td class="px-gutter-lg py-gutter-md"><a class="text-primary underline" href="elevator_detail_lft_0025_v2.html?id=${encodeURIComponent(ticket.elevatorId)}">${escapeHtml(ticket.elevatorId)}</a></td>
         <td class="px-gutter-lg py-gutter-md">${escapeHtml(ticket.description)}</td>
@@ -1576,13 +1653,15 @@
       location.href = `technician_app_today_v2.html?ticketId=${encodeURIComponent(row.dataset.ticketId)}`;
     }));
     const active = Store.listForUser('tickets').filter(ticket => !['Completed','Resolved'].includes(ticket.status));
-    const jobs = document.querySelector('#panel-jobs tbody');
-    if (jobs) jobs.innerHTML = active.map(ticket => `<tr data-ticket-id="${escapeHtml(ticket.id)}" class="cursor-pointer hover:bg-surface-subtle">
+    const jobs = document.querySelector('#jobs-tbody');
+    if (jobs) jobs.innerHTML = active.map(ticket => `<tr data-ticket-id="${escapeHtml(ticket.id)}" data-type="Breakdown" data-status="${escapeHtml(ticket.status === 'Open' || ticket.status === 'In Progress' ? 'On Site' : ticket.status === 'Resolved' ? 'Completed' : ticket.status)}" data-assignment="${ticket.technician && ticket.technician !== 'Unassigned' ? 'Assigned' : 'Unassigned'}" class="cursor-pointer hover:bg-surface-subtle">
       <td class="px-gutter-lg py-gutter-md text-primary">${escapeHtml(ticket.id)}</td><td class="px-gutter-lg py-gutter-md">${escapeHtml(ticket.technician || 'Unassigned')}</td>
       <td class="px-gutter-lg py-gutter-md">Breakdown</td><td class="px-gutter-lg py-gutter-md">${escapeHtml(ticket.elevatorId)}</td>
       <td class="px-gutter-lg py-gutter-md">${escapeHtml(ticket.startedAt ? new Date(ticket.startedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : 'Not checked in')} · ${(ticket.partsUsed || []).map(part => escapeHtml(part.name)).join(', ')}</td>
       <td class="px-gutter-lg py-gutter-md">${escapeHtml(ticket.status)}</td></tr>`).join('');
     jobs?.querySelectorAll('tr[data-ticket-id]').forEach(row => row.addEventListener('click', () => location.href = `technician_app_today_v2.html?ticketId=${encodeURIComponent(row.dataset.ticketId)}`));
+    if (typeof window.applyBrkFilters === 'function') window.applyBrkFilters();
+    if (typeof window.applyJobFilters === 'function') window.applyJobFilters();
     const open = Store.listForUser('tickets').filter(item => !['Completed','Resolved'].includes(item.status));
     const emergencies = open.filter(item => item.passengerTrapped || item.priority === 'Emergency').length;
     const today = new Date().toISOString().slice(0, 10);

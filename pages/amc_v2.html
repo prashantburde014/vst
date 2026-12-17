@@ -139,19 +139,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <article class="bg-kpi-cyan-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm"><div><p class="font-caption text-caption-sm text-on-surface-muted">PM Compliance (Month)</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">94%</p></div><div class="w-10 h-10 shrink-0 rounded-full bg-kpi-cyan-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">event_repeat</span></div></article>
         </section>
 
-        <div class="flex items-center gap-gutter-sm border-b border-border">
+        <div class="flex items-center justify-between gap-gutter-sm border-b border-border">
+          <div class="flex items-center gap-gutter-sm">
           <button type="button" onclick="switchAmcModule(&#39;contracts&#39;, this)" class="amc-mod-tab px-gutter-lg py-gutter-sm border-b-2 border-primary text-primary font-body text-body-md font-medium">AMC Contracts</button>
           <button type="button" onclick="switchAmcModule(&#39;schedule&#39;, this)" class="amc-mod-tab px-gutter-lg py-gutter-sm border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-body text-body-md">PM Schedule</button>
           <button type="button" onclick="switchAmcModule(&#39;visits&#39;, this)" class="amc-mod-tab px-gutter-lg py-gutter-sm border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-body text-body-md">PM Visits</button>
+          </div><span class="font-caption text-caption-sm text-on-surface-muted">Annual maintenance agreements</span>
         </div>
 
         <section id="panel-contracts" class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
-          <header class="px-gutter-lg py-gutter-md border-b border-border flex flex-wrap items-center justify-between gap-gutter-md">
+          <header class="border-b border-border">
+            <div class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
             <div class="flex items-center gap-gutter-sm flex-wrap">
-              <button type="button" onclick="filterAmc(&#39;All&#39;, this)" class="amc-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium">All Contracts</button>
-              <button type="button" onclick="filterAmc(&#39;Active&#39;, this)" class="amc-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Active</button>
-              <button type="button" onclick="filterAmc(&#39;Renewal Due&#39;, this)" class="amc-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Renewal Due</button>
-              <button type="button" onclick="filterAmc(&#39;Expired&#39;, this)" class="amc-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Expired</button>
+              <button type="button" onclick="filterAmc(&#39;All&#39;, this)" class="amc-tab px-gutter-md py-gutter-xs rounded-full bg-red-700 text-white font-caption text-caption-sm font-medium">All Contracts <span id="amc-count-all" class="ml-1 rounded-full bg-white/20 px-1.5 py-0.5">0</span></button>
+              <button type="button" onclick="filterAmc(&#39;Active&#39;, this)" class="amc-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Active <span id="amc-count-active" class="ml-1 rounded-full bg-surface-subtle px-1.5 py-0.5">0</span></button>
+              <button type="button" onclick="filterAmc(&#39;Renewal Due&#39;, this)" class="amc-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Renewal Due <span id="amc-count-renewal" class="ml-1 rounded-full bg-surface-subtle px-1.5 py-0.5">0</span></button>
+              <button type="button" onclick="filterAmc(&#39;Expired&#39;, this)" class="amc-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Expired <span id="amc-count-expired" class="ml-1 rounded-full bg-surface-subtle px-1.5 py-0.5">0</span></button>
+            </div>
+            <span id="amc-results" class="font-caption text-caption-sm text-on-surface-muted">Showing 0 of 0 contracts</span>
+            </div>
+            <div class="px-gutter-lg py-gutter-md border-t border-border bg-surface-subtle/50 flex flex-wrap items-center gap-gutter-sm">
+              <label class="relative min-w-[220px] flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-muted">search</span><input id="amc-search" type="search" oninput="applyAmcFilters()" placeholder="Search contracts, customers, elevators..." aria-label="Search AMC contracts" class="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-gutter-md font-body text-body-md"></label>
+              <select id="amc-type-filter" onchange="applyAmcFilters()" aria-label="Filter AMC by type" class="min-w-[200px] flex-1 rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All types</option></select>
+              <select id="amc-status-filter" onchange="applyAmcFilters()" aria-label="Filter AMC by status" class="min-w-[200px] flex-1 rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All statuses</option></select>
             </div>
           </header>
           <table class="w-full text-left border-collapse">
@@ -165,6 +175,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <section id="panel-schedule" class="hidden bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <header class="border-b border-border">
+            <div class="px-gutter-lg py-gutter-md flex items-center justify-between"><span class="font-body text-body-md font-medium">PM Schedule</span><span id="pm-schedule-results" class="font-caption text-caption-sm text-on-surface-muted">Showing 0 visits</span></div>
+            <div class="px-gutter-lg py-gutter-md border-t border-border bg-surface-subtle/50 flex flex-wrap items-center gap-gutter-sm">
+              <label class="relative min-w-[220px] flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-muted">search</span><input id="pm-schedule-search" type="search" oninput="applyAmcTableFilters('schedule')" placeholder="Search schedule, site, technician..." aria-label="Search PM schedule" class="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-gutter-md font-body text-body-md"></label>
+              <select id="pm-schedule-status" onchange="applyAmcTableFilters('schedule')" aria-label="Filter schedule by status" class="min-w-[200px] flex-1 rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All statuses</option></select>
+            </div>
+          </header>
           <table class="w-full text-left border-collapse">
             <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Due Date</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Elevator</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Site</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Assigned Technician</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th></tr></thead>
             <tbody class="divide-y divide-border">
@@ -175,6 +192,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <section id="panel-visits" class="hidden bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <header class="border-b border-border">
+            <div class="px-gutter-lg py-gutter-md flex items-center justify-between"><span class="font-body text-body-md font-medium">PM Visits</span><span id="pm-visits-results" class="font-caption text-caption-sm text-on-surface-muted">Showing 0 visits</span></div>
+            <div class="px-gutter-lg py-gutter-md border-t border-border bg-surface-subtle/50 flex flex-wrap items-center gap-gutter-sm">
+              <label class="relative min-w-[220px] flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-muted">search</span><input id="pm-visits-search" type="search" oninput="applyAmcTableFilters('visits')" placeholder="Search visits, elevators, technicians, notes..." aria-label="Search PM visits" class="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-gutter-md font-body text-body-md"></label>
+              <select id="pm-visits-status" onchange="applyAmcTableFilters('visits')" aria-label="Filter visits by status" class="min-w-[200px] flex-1 rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All statuses</option></select>
+            </div>
+          </header>
           <table class="w-full text-left border-collapse">
             <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Visit ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Date</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Elevator</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Technician</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Checklist Notes</th></tr></thead>
             <tbody class="divide-y divide-border">
@@ -216,9 +240,47 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       document.getElementById('panel-visits').classList.toggle('hidden', mod !== 'visits');
     }
     function filterAmc(status, btn) {
-      document.querySelectorAll('.amc-tab').forEach(b => { b.className = 'amc-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm'; });
-      btn.className = 'amc-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium';
-      document.querySelectorAll('#amc-tbody tr').forEach(r => { r.style.display = (status === 'All' || r.dataset.status === status) ? '' : 'none'; });
+      document.querySelectorAll('.amc-tab').forEach(b => { b.className = 'amc-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm'; });
+      btn.className = 'amc-tab px-gutter-md py-gutter-xs rounded-full bg-red-700 text-white font-caption text-caption-sm font-medium';
+      window.amcTabStatus = status;
+      applyAmcFilters();
+    }
+    window.applyAmcFilters = function applyAmcFilters() {
+      const query = document.getElementById('amc-search').value.trim().toLowerCase();
+      const type = document.getElementById('amc-type-filter').value;
+      const status = document.getElementById('amc-status-filter').value;
+      document.querySelectorAll('#amc-tbody tr').forEach(row => {
+        const rowStatus = row.dataset.status || row.cells[6]?.textContent.trim() || '';
+        const rowType = row.cells[3]?.textContent.trim().split(' · ')[0] || '';
+        row.style.display = (!query || row.textContent.toLowerCase().includes(query)) && (!type || rowType === type) && (!status || rowStatus === status) && (!window.amcTabStatus || window.amcTabStatus === 'All' || rowStatus === window.amcTabStatus) ? '' : 'none';
+      });
+      const rows = [...document.querySelectorAll('#amc-tbody tr')];
+      const rowStatus = row => row.dataset.status || row.cells[6]?.textContent.trim() || '';
+      const visible = rows.filter(row => row.style.display !== 'none').length;
+      document.getElementById('amc-results').textContent = `Showing ${visible} of ${rows.length} contracts`;
+      document.getElementById('amc-count-all').textContent = rows.length;
+      document.getElementById('amc-count-active').textContent = rows.filter(row => rowStatus(row) === 'Active').length;
+      document.getElementById('amc-count-renewal').textContent = rows.filter(row => rowStatus(row) === 'Renewal Due').length;
+      document.getElementById('amc-count-expired').textContent = rows.filter(row => rowStatus(row) === 'Expired').length;
+    }
+    window.applyAmcTableFilters = function applyAmcTableFilters(kind) {
+      const schedule = kind === 'schedule';
+      const body = document.querySelector(schedule ? '#panel-schedule tbody' : '#panel-visits tbody');
+      const search = document.getElementById(schedule ? 'pm-schedule-search' : 'pm-visits-search').value.trim().toLowerCase();
+      const statusSelect = document.getElementById(schedule ? 'pm-schedule-status' : 'pm-visits-status');
+      const status = statusSelect.value;
+      const statusIndex = schedule ? 4 : -1;
+      const rows = [...body.querySelectorAll('tr')];
+      if (statusSelect.options.length <= 1) {
+        const statuses = [...new Set(rows.map(row => schedule ? (row.cells[statusIndex]?.textContent.trim() || '') : (row.dataset.status || row.cells[4]?.textContent.trim() || '')).filter(Boolean))];
+        statuses.forEach(value => statusSelect.add(new Option(value, value)));
+      }
+      rows.forEach(row => {
+        const rowStatus = schedule ? row.cells[statusIndex]?.textContent.trim() : row.dataset.status || row.cells[4]?.textContent.trim() || '';
+        row.style.display = (!search || row.textContent.toLowerCase().includes(search)) && (!status || rowStatus === status) ? '' : 'none';
+      });
+      const visible = rows.filter(row => row.style.display !== 'none').length;
+      document.getElementById(schedule ? 'pm-schedule-results' : 'pm-visits-results').textContent = `Showing ${visible} of ${rows.length} visits`;
     }
     function closeAmcModalV2() {
       document.getElementById('new-amc-v2').close();
@@ -236,10 +298,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       tr.dataset.status = 'Active';
       tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">${id}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${cust}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums"><a href="elevator_detail_lft_0025_v2.html" class="underline">${elev}</a></td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">${type} · ${freq}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">03 Dec 2027</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ ${amt}</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Active</span></td>`;
       tbody.prepend(tr);
+      window.applyAmcFilters();
       document.getElementById('new-amc-form-v2').reset();
       closeAmcModalV2();
     }
     if (window.location.hash === '#new') document.getElementById('new-amc-v2').showModal();
+    window.applyAmcFilters();
+    window.applyAmcTableFilters('schedule');
+    window.applyAmcTableFilters('visits');
   </script>
 
 

@@ -154,6 +154,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <button type="button" onclick="filterProj(&#39;In Progress&#39;, this)" class="proj-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">In Progress</button>
               <button type="button" onclick="filterProj(&#39;Done&#39;, this)" class="proj-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Done</button>
             </div>
+            <div class="flex flex-1 flex-wrap items-center justify-end gap-gutter-sm">
+              <input id="proj-search" type="search" oninput="applyProjectFilters()" placeholder="Search projects, customers, sites..." aria-label="Search projects" class="min-w-[220px] flex-1 rounded border border-border bg-surface-subtle py-gutter-sm px-gutter-md font-body text-body-md">
+              <select id="proj-manager-filter" onchange="applyProjectFilters()" aria-label="Filter by project manager" class="rounded border border-border bg-surface py-gutter-sm px-gutter-md font-body text-body-md"><option value="">All managers</option></select>
+              <select id="proj-status-filter" onchange="applyProjectFilters()" aria-label="Filter by project status" class="rounded border border-border bg-surface py-gutter-sm px-gutter-md font-body text-body-md"><option value="">All statuses</option></select>
+            </div>
           </header>
           <table class="w-full text-left border-collapse">
             <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Customer</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Site</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Project Manager</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Progress</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Target Date</th></tr></thead>
@@ -166,6 +171,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </section>
 
         <section id="panel-modernization" class="hidden bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-border flex flex-wrap items-center gap-gutter-sm">
+            <input id="mod-search" type="search" oninput="applyModernizationFilters()" placeholder="Search modernizations, customers, elevators..." aria-label="Search modernizations" class="min-w-[220px] flex-1 rounded border border-border bg-surface-subtle py-gutter-sm px-gutter-md font-body text-body-md">
+            <select id="mod-status-filter" onchange="applyModernizationFilters()" aria-label="Filter modernizations by status" class="rounded border border-border bg-surface py-gutter-sm px-gutter-md font-body text-body-md"><option value="">All statuses</option></select>
+          </header>
           <table class="w-full text-left border-collapse">
             <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Mod ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Customer</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Existing Elevator</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Requirement</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Est. Budget</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th></tr></thead>
             <tbody id="mod-tbody" class="divide-y divide-border"><tr><td colspan="6" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-muted">No modernization records yet. Use “New Modernization” to add one.</td></tr></tbody>
@@ -216,7 +225,39 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     function filterProj(status, btn) {
       document.querySelectorAll('.proj-tab').forEach(b => { b.className = 'proj-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm'; });
       btn.className = 'proj-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium';
-      document.querySelectorAll('#proj-tbody tr').forEach(r => { r.style.display = (status === 'All' || r.dataset.status === status) ? '' : 'none'; });
+      window.projectTabStatus = status;
+      applyProjectFilters();
+    }
+    window.applyProjectFilters = function applyProjectFilters() {
+      const query = document.getElementById('proj-search').value.trim().toLowerCase();
+      const manager = document.getElementById('proj-manager-filter').value;
+      const status = document.getElementById('proj-status-filter').value;
+      document.querySelectorAll('#proj-tbody tr[data-project-id]').forEach(row => {
+        row.style.display = (!query || row.textContent.toLowerCase().includes(query)) && (!manager || row.cells[3]?.textContent.trim() === manager) && (!status || row.dataset.status === status) && (!window.projectTabStatus || window.projectTabStatus === 'All' || row.dataset.status === window.projectTabStatus) ? '' : 'none';
+      });
+    }
+    window.applyModernizationFilters = function applyModernizationFilters() {
+      const query = document.getElementById('mod-search').value.trim().toLowerCase();
+      const status = document.getElementById('mod-status-filter').value;
+      document.querySelectorAll('#mod-tbody tr').forEach(row => {
+        if (row.cells.length < 6) return;
+        row.style.display = (!query || row.textContent.toLowerCase().includes(query)) && (!status || row.cells[5]?.textContent.trim() === status) ? '' : 'none';
+      });
+    }
+    function populateFilter(selectId, rows, valueForRow) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      const selected = select.value;
+      const values = [...new Set(rows.map(valueForRow).filter(Boolean))].sort();
+      select.replaceChildren(new Option(select.options[0]?.textContent || 'All', ''), ...values.map(value => new Option(value, value)));
+      if (values.includes(selected)) select.value = selected;
+    }
+    function refreshProjectFilterOptions() {
+      const rows = [...document.querySelectorAll('#proj-tbody tr[data-project-id]')];
+      populateFilter('proj-manager-filter', rows, row => row.cells[3]?.textContent.trim());
+      populateFilter('proj-status-filter', rows, row => row.dataset.status);
+      const modRows = [...document.querySelectorAll('#mod-tbody tr')].filter(row => row.cells.length >= 6);
+      populateFilter('mod-status-filter', modRows, row => row.cells[5]?.textContent.trim());
     }
     function closeProjModalV2() {
       document.getElementById('new-proj-v2').close();
@@ -231,6 +272,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       tr.dataset.status = 'In Progress';
       tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium">${name}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${cust}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">${quote}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">04 Dec 2026</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted tabular-nums">15 Mar 2027</td><td class="px-gutter-lg py-gutter-md w-44"><div class="flex items-center gap-gutter-sm"><div class="flex-1 h-2 bg-border rounded-full overflow-hidden"><div class="h-full bg-primary rounded-full" style="width:10%"></div></div><span class="font-caption text-caption-sm tabular-nums">10%</span></div></td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td>`;
       tbody.prepend(tr);
+      window.applyProjectFilters();
       document.getElementById('new-proj-form-v2').reset();
       closeProjModalV2();
     }
@@ -244,10 +286,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const tr = document.createElement('tr');
       tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">${id}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${cust}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums">${elev}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${req}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ ${bud}</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Site Assessment</span></td>`;
       tbody.prepend(tr);
+      window.applyModernizationFilters();
       document.getElementById('new-mod-form-v2').reset();
       document.getElementById('new-mod-v2').close();
     }
     if (window.location.hash === '#new') document.getElementById('new-proj-v2').showModal();
+    refreshProjectFilterOptions();
+    window.applyProjectFilters();
+    window.applyModernizationFilters();
   </script>
 
 

@@ -182,21 +182,27 @@
         </div>
 
         <section class="overflow-hidden rounded-lg border border-border bg-white">
-          <div class="border-b border-border px-gutter-lg py-gutter-md"><h2 class="font-body font-semibold">Payment History</h2></div>
-          <div class="overflow-x-auto"><table class="w-full text-left"><thead class="bg-slate-50 text-caption-sm font-medium text-on-surface-muted"><tr><th class="p-gutter-md">Type</th><th class="p-gutter-md">Milestone</th><th class="p-gutter-md text-right">Amount</th><th class="p-gutter-md">Due date</th><th class="p-gutter-md">Status</th><th class="p-gutter-md">Contractor</th><th class="p-gutter-md">Remarks</th></tr></thead><tbody id="payment-rows"></tbody></table></div>
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-border px-gutter-lg py-gutter-md">
+            <h2 class="font-body font-semibold">Payment History</h2>
+            <div class="flex flex-wrap items-center justify-end gap-gutter-sm">
+              <input id="payment-history-search" type="search" placeholder="Search payments..." aria-label="Search payment history" class="h-9 w-44 rounded-md border-border text-sm">
+              <select id="payment-mode-filter" aria-label="Filter by payment mode" class="h-9 rounded-md border-border text-sm"><option value="">All payment modes</option><option>Online / UPI</option><option>Cash</option><option>Cheque</option></select>
+              <select id="payment-contractor-filter" aria-label="Filter by contractor" class="h-9 rounded-md border-border text-sm"><option value="">All contractors</option></select>
+              <button id="reset-payment-filters" type="button" class="h-9 rounded-md border border-border bg-white px-3 text-sm font-medium text-slate-600 hover:bg-slate-50">Reset filters</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-left"><thead class="bg-slate-50 text-caption-sm font-medium text-on-surface-muted"><tr><th class="p-gutter-md">Contractor / Payee</th><th class="p-gutter-md text-right">Amount</th><th class="p-gutter-md">Payment date</th><th class="p-gutter-md">Payment mode</th><th class="p-gutter-md">Remarks</th><th class="p-gutter-md">Status</th></tr></thead><tbody id="payment-rows"></tbody><tfoot id="payment-history-total" class="border-t-2 border-border bg-slate-50"></tfoot></table></div>
         </section>
 
         <dialog id="paymentModal" class="payment-modal m-auto w-full max-w-xl border-0 bg-transparent p-gutter-md" aria-labelledby="paymentModalTitle">
           <form id="payment-form" class="w-full overflow-hidden rounded-xl border border-border bg-white shadow-2xl">
             <div class="flex items-center justify-between border-b border-border px-gutter-lg py-gutter-lg"><div><h3 id="paymentModalTitle" class="font-body text-lg font-semibold">Record Payment</h3><p id="payment-modal-project" class="mt-0.5 text-sm text-on-surface-muted"></p></div><button id="payment-modal-close" type="button" class="rounded-md px-2 py-1 text-lg text-slate-400 hover:bg-slate-100" aria-label="Close">×</button></div>
             <div class="space-y-gutter-lg p-gutter-lg">
-              <label class="block text-sm font-medium text-slate-700">Payment For<select name="paymentFor" id="payment-for-select" required class="mt-2 h-12 w-full rounded-lg border-border px-3.5 text-base"><option value="customer">Customer</option></select></label>
+              <label class="block text-sm font-medium text-slate-700">Contractor / Payee<select name="paymentFor" id="payment-for-select" required class="mt-2 h-12 w-full rounded-lg border-border px-3.5 text-base"><option value="customer">Customer</option></select></label>
               <label id="new-payee-wrap" class="hidden text-sm font-medium text-slate-700">New Name<input name="payNewName" id="pay-new-name" type="text" placeholder="Enter contractor or payee name..." class="mt-2 h-12 w-full rounded-lg border-border px-3.5 text-base"></label>
-              <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2"><label class="text-sm font-medium text-slate-700">Amount (₹)<span class="relative mt-2 block"><span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₹</span><input name="amount" type="number" min="1" required placeholder="0" class="h-12 w-full rounded-lg border-border pl-8 pr-3 text-base tabular-nums"></span></label><label class="text-sm font-medium text-slate-700">Payment Mode<select name="paymentMode" id="pay-mode-select" class="mt-2 h-12 w-full rounded-lg border-border px-3.5 text-base"><option>Online / UPI</option><option>Cash</option><option>Cheque</option></select></label></div>
+              <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2"><label class="text-sm font-medium text-slate-700">Amount (₹)<span class="relative mt-2 block"><span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">₹</span><input name="amount" type="number" min="1" required placeholder="0" class="h-12 w-full rounded-lg border-border pl-8 pr-3 text-base tabular-nums"></span></label><label class="text-sm font-medium text-slate-700">Payment date<input name="paymentDate" id="payment-date" type="date" required class="mt-2 h-12 w-full rounded-lg border-border px-3.5 text-base"></label></div>
+              <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2"><label class="text-sm font-medium text-slate-700">Payment Mode<select name="paymentMode" id="pay-mode-select" class="mt-2 h-12 w-full rounded-lg border-border px-3.5 text-base"><option>Online / UPI</option><option>Cash</option><option>Cheque</option></select></label><label class="text-sm font-medium text-slate-700">Status<select name="status" id="payment-status" class="mt-2 h-12 w-full rounded-lg border-border px-3.5 text-base"><option>Received</option></select></label></div>
               <label class="block text-sm font-medium text-slate-700">Remarks<input name="remarks" id="pay-remarks" placeholder="UTR / Transaction ID or note..." class="mt-2 h-12 w-full rounded-lg border-border px-3.5 text-base"></label>
-              <input type="hidden" name="milestone" value="Payment">
-              <input type="hidden" name="dueDate" value="">
-              <input type="hidden" name="status" value="Received">
             </div>
             <div class="flex justify-end gap-gutter-sm border-t border-border bg-slate-50 px-gutter-lg py-gutter-md"><button id="payment-modal-cancel" type="button" class="h-10 rounded-lg border border-border bg-white px-gutter-lg text-sm font-medium text-slate-600">Cancel</button><button type="submit" class="h-10 rounded-lg bg-red-700 px-gutter-lg text-sm font-semibold text-white hover:bg-red-800">Save Payment</button></div>
           </form>

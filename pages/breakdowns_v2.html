@@ -139,36 +139,63 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <article class="bg-kpi-green-bg rounded-md border border-border p-gutter-lg flex items-center justify-between gap-gutter-sm"><div><p class="font-caption text-caption-sm text-on-surface-muted">Resolved Today</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">7</p></div><div class="w-10 h-10 shrink-0 rounded-full bg-kpi-green-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">task_alt</span></div></article>
         </section>
 
-        <div class="flex items-center gap-gutter-sm border-b border-border">
+        <div class="flex items-center justify-between gap-gutter-sm border-b border-border">
+          <div class="flex items-center gap-gutter-sm">
           <button type="button" onclick="switchBrkModule(&#39;tickets&#39;, this)" class="brk-mod-tab px-gutter-lg py-gutter-sm border-b-2 border-primary text-primary font-body text-body-md font-medium">Breakdown Tickets</button>
           <button type="button" onclick="switchBrkModule(&#39;jobs&#39;, this)" class="brk-mod-tab px-gutter-lg py-gutter-sm border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-body text-body-md">Field Service Jobs</button>
+          </div><span class="font-caption text-caption-sm text-on-surface-muted">Live breakdown queue</span>
         </div>
 
         <section id="panel-tickets" class="bg-surface rounded-md border border-border shadow-sm overflow-hidden">
-          <header class="px-gutter-lg py-gutter-md border-b border-border flex flex-wrap items-center justify-between gap-gutter-md">
-            <div class="flex items-center gap-gutter-sm flex-wrap">
-              <button type="button" onclick="filterBrk(&#39;All&#39;, this)" class="brk-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium">All Tickets</button>
-              <button type="button" onclick="filterBrk(&#39;Pending&#39;, this)" class="brk-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Pending</button>
-              <button type="button" onclick="filterBrk(&#39;In Progress&#39;, this)" class="brk-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">In Progress</button>
-              <button type="button" onclick="filterBrk(&#39;Done&#39;, this)" class="brk-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Done</button>
+          <header class="border-b border-border">
+            <div class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <button type="button" onclick="filterBrk(&#39;All&#39;, this)" class="brk-tab px-gutter-md py-gutter-xs rounded-full bg-red-700 text-white font-caption text-caption-sm font-medium">All Tickets <span id="brk-count-all" class="ml-1 rounded-full bg-white/20 px-1.5 py-0.5">0</span></button>
+                <button type="button" onclick="filterBrk(&#39;Pending&#39;, this)" class="brk-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Pending <span id="brk-count-pending" class="ml-1 rounded-full bg-surface-subtle px-1.5 py-0.5">0</span></button>
+                <button type="button" onclick="filterBrk(&#39;In Progress&#39;, this)" class="brk-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">In Progress <span id="brk-count-progress" class="ml-1 rounded-full bg-surface-subtle px-1.5 py-0.5">0</span></button>
+                <button type="button" onclick="filterBrk(&#39;Done&#39;, this)" class="brk-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Done <span id="brk-count-done" class="ml-1 rounded-full bg-surface-subtle px-1.5 py-0.5">0</span></button>
+              </div>
+              <span id="brk-results" class="font-caption text-caption-sm text-on-surface-muted">Showing 0 of 0 tickets</span>
+            </div>
+            <div class="px-gutter-lg py-gutter-md border-t border-border bg-surface-subtle/50 flex flex-wrap items-center gap-gutter-sm">
+              <label class="relative min-w-[220px] flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-muted">search</span><input id="brk-search" type="search" oninput="applyBrkFilters()" placeholder="Search tickets, elevators, complaints..." aria-label="Search tickets" class="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-gutter-md font-body text-body-md"></label>
+              <select id="brk-priority-filter" onchange="applyBrkFilters()" aria-label="Filter by priority" class="min-w-[150px] rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All priorities</option><option>Emergency</option><option>High</option><option>Normal</option></select>
+              <select id="brk-status-filter" onchange="applyBrkFilters()" aria-label="Filter by status" class="min-w-[150px] rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All statuses</option><option>Pending</option><option>In Progress</option><option>Done</option></select>
+              <select id="brk-assignment-filter" onchange="applyBrkFilters()" aria-label="Filter by assignment" class="min-w-[180px] rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All assignments</option><option value="Assigned">Assigned</option><option value="Unassigned">Unassigned</option></select>
             </div>
           </header>
           <table class="w-full text-left border-collapse">
             <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Ticket ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Elevator</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Complaint</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Trapped</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Priority</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Technician</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th></tr></thead>
             <tbody id="brk-tbody" class="divide-y divide-border">
-              <tr data-status="Pending"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">BRK-884</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums"><a href="elevator_detail_lft_0025_v2.html" class="underline">LFT-0025</a></td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Passenger trapped on 4th floor</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded bg-status-danger-bg text-status-danger-text font-caption text-caption-sm font-medium">Yes</span></td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-danger-bg text-status-danger-text font-caption text-caption-sm">Emergency</span></td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Unassigned</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Pending</span></td></tr>
-              <tr data-status="In Progress"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">BRK-883</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums">LFT-0018</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Landing door sensor not closing</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">No</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">High</span></td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Rohan Patil</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td></tr>
-              <tr data-status="Done"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">BRK-882</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums">LFT-0042</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Cabin light flickering</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">No</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-neutral-bg text-status-neutral-text font-caption text-caption-sm">Normal</span></td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Suresh Verma</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Done</span></td></tr>
+              <tr data-status="Pending" data-priority="Emergency" data-assignment="Unassigned"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">BRK-884</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums"><a href="elevator_detail_lft_0025_v2.html" class="underline">LFT-0025</a></td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Passenger trapped on 4th floor</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded bg-status-danger-bg text-status-danger-text font-caption text-caption-sm font-medium">Yes</span></td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-danger-bg text-status-danger-text font-caption text-caption-sm">Emergency</span></td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Unassigned</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Pending</span></td></tr>
+              <tr data-status="In Progress" data-priority="High" data-assignment="Assigned"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">BRK-883</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums">LFT-0018</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Landing door sensor not closing</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">No</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">High</span></td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Rohan Patil</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">In Progress</span></td></tr>
+              <tr data-status="Done" data-priority="Normal" data-assignment="Assigned"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">BRK-882</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums">LFT-0042</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Cabin light flickering</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">No</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-neutral-bg text-status-neutral-text font-caption text-caption-sm">Normal</span></td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Suresh Verma</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Done</span></td></tr>
             </tbody>
           </table>
         </section>
 
         <section id="panel-jobs" class="hidden bg-surface rounded-md border border-border shadow-sm overflow-hidden">
+          <header class="border-b border-border">
+            <div class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <button type="button" onclick="filterJobs(&#39;All&#39;, this)" class="job-tab px-gutter-md py-gutter-xs rounded-full bg-red-700 text-white font-caption text-caption-sm font-medium">All Jobs <span id="job-count-all" class="ml-1 rounded-full bg-white/20 px-1.5 py-0.5">0</span></button>
+                <button type="button" onclick="filterJobs(&#39;On Site&#39;, this)" class="job-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">In Progress <span id="job-count-progress" class="ml-1 rounded-full bg-surface-subtle px-1.5 py-0.5">0</span></button>
+                <button type="button" onclick="filterJobs(&#39;Completed&#39;, this)" class="job-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm">Completed <span id="job-count-completed" class="ml-1 rounded-full bg-surface-subtle px-1.5 py-0.5">0</span></button>
+              </div>
+              <span id="job-results" class="font-caption text-caption-sm text-on-surface-muted">Showing 0 of 0 jobs</span>
+            </div>
+            <div class="px-gutter-lg py-gutter-md border-t border-border bg-surface-subtle/50 flex flex-wrap items-center gap-gutter-sm">
+              <label class="relative min-w-[220px] flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-muted">search</span><input id="job-search" type="search" oninput="applyJobFilters()" placeholder="Search jobs, technicians, elevators..." aria-label="Search field service jobs" class="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-gutter-md font-body text-body-md"></label>
+              <select id="job-type-filter" onchange="applyJobFilters()" aria-label="Filter jobs by type" class="min-w-[150px] rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All job types</option><option value="Breakdown">Breakdown</option><option value="PM Visit">PM Visit</option></select>
+              <select id="job-status-filter" onchange="applyJobFilters()" aria-label="Filter jobs by status" class="min-w-[150px] rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All statuses</option><option value="On Site">On Site</option><option value="Completed">Completed</option></select>
+              <select id="job-assignment-filter" onchange="applyJobFilters()" aria-label="Filter jobs by assignment" class="min-w-[180px] rounded-md border border-border bg-surface py-2 px-gutter-md font-body text-body-md"><option value="">All assignments</option><option value="Assigned">Assigned</option><option value="Unassigned">Unassigned</option></select>
+            </div>
+          </header>
           <table class="w-full text-left border-collapse">
             <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Job ID</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Technician</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Type</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Elevator</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Check-in / Parts</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th></tr></thead>
-            <tbody class="divide-y divide-border">
-              <tr onclick="window.location.href=&#39;technician_app_today_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">JOB-512</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Rohan Patil</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm">Breakdown (BRK-883)</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">LFT-0018</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">10:18 AM · Door Sensor</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">On Site</span></td></tr>
-              <tr onclick="window.location.href=&#39;technician_app_complete_job_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">JOB-511</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Suresh Verma</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm">PM Visit</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">LFT-0042</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">09:10 AM · None</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Completed</span></td></tr>
+            <tbody id="jobs-tbody" class="divide-y divide-border">
+              <tr data-type="Breakdown" data-status="On Site" data-assignment="Assigned" onclick="window.location.href=&#39;technician_app_today_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">JOB-512</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Rohan Patil</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm">Breakdown (BRK-883)</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">LFT-0018</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">10:18 AM · Door Sensor</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">On Site</span></td></tr>
+              <tr data-type="PM Visit" data-status="Completed" data-assignment="Assigned" onclick="window.location.href=&#39;technician_app_complete_job_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">JOB-511</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Suresh Verma</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm">PM Visit</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">LFT-0042</td><td class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">09:10 AM · None</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Completed</span></td></tr>
             </tbody>
           </table>
         </section>
@@ -201,9 +228,56 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       document.getElementById('panel-jobs').classList.toggle('hidden', mod !== 'jobs');
     }
     function filterBrk(status, btn) {
-      document.querySelectorAll('.brk-tab').forEach(b => { b.className = 'brk-tab px-gutter-md py-gutter-xs rounded text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm'; });
-      btn.className = 'brk-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium';
-      document.querySelectorAll('#brk-tbody tr').forEach(r => { r.style.display = (status === 'All' || r.dataset.status === status) ? '' : 'none'; });
+      document.querySelectorAll('.brk-tab').forEach(b => { b.className = 'brk-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm'; });
+      btn.className = 'brk-tab px-gutter-md py-gutter-xs rounded-full bg-red-700 text-white font-caption text-caption-sm font-medium';
+      window.brkTabStatus = status;
+      applyBrkFilters();
+    }
+    window.applyBrkFilters = function applyBrkFilters() {
+      const query = document.getElementById('brk-search').value.trim().toLowerCase();
+      const priority = document.getElementById('brk-priority-filter').value;
+      const status = document.getElementById('brk-status-filter').value;
+      const assignment = document.getElementById('brk-assignment-filter').value;
+      document.querySelectorAll('#brk-tbody tr').forEach(row => {
+        const searchable = row.textContent.toLowerCase();
+        const rowStatus = row.dataset.status === 'Open' ? 'Pending' : row.dataset.status === 'Completed' || row.dataset.status === 'Resolved' ? 'Done' : row.dataset.status;
+        const rowPriority = row.dataset.priority || row.cells[4]?.textContent.trim() || '';
+        const rowAssignment = row.dataset.assignment || (row.cells[5]?.textContent.trim() && row.cells[5].textContent.trim() !== 'Unassigned' ? 'Assigned' : 'Unassigned');
+        row.style.display = (!query || searchable.includes(query)) && (!priority || rowPriority === priority) && (!status || rowStatus === status) && (!window.brkTabStatus || window.brkTabStatus === 'All' || rowStatus === window.brkTabStatus) && (!assignment || rowAssignment === assignment) ? '' : 'none';
+      });
+      const rows = [...document.querySelectorAll('#brk-tbody tr')];
+      const visible = rows.filter(row => row.style.display !== 'none').length;
+      document.getElementById('brk-count-all').textContent = rows.length;
+      const ticketStatus = row => row.dataset.status === 'Open' ? 'Pending' : row.dataset.status === 'Completed' || row.dataset.status === 'Resolved' ? 'Done' : row.dataset.status;
+      document.getElementById('brk-count-pending').textContent = rows.filter(row => ticketStatus(row) === 'Pending').length;
+      document.getElementById('brk-count-progress').textContent = rows.filter(row => ticketStatus(row) === 'In Progress').length;
+      document.getElementById('brk-count-done').textContent = rows.filter(row => ticketStatus(row) === 'Done').length;
+      document.getElementById('brk-results').textContent = `Showing ${visible} of ${rows.length} tickets`;
+    }
+    function filterJobs(status, btn) {
+      document.querySelectorAll('.job-tab').forEach(b => { b.className = 'job-tab px-gutter-md py-gutter-xs rounded-full text-on-surface-muted hover:bg-surface-subtle font-caption text-caption-sm'; });
+      btn.className = 'job-tab px-gutter-md py-gutter-xs rounded-full bg-red-700 text-white font-caption text-caption-sm font-medium';
+      window.jobTabStatus = status;
+      applyJobFilters();
+    }
+    window.applyJobFilters = function applyJobFilters() {
+      const query = document.getElementById('job-search').value.trim().toLowerCase();
+      const type = document.getElementById('job-type-filter').value;
+      const status = document.getElementById('job-status-filter').value;
+      const assignment = document.getElementById('job-assignment-filter').value;
+      document.querySelectorAll('#jobs-tbody tr').forEach(row => {
+        const rowStatus = row.dataset.status === 'Open' ? 'On Site' : row.dataset.status === 'In Progress' ? 'On Site' : row.dataset.status === 'Resolved' ? 'Completed' : row.dataset.status;
+        const rowType = row.dataset.type || 'Breakdown';
+        const rowAssignment = row.dataset.assignment || (row.cells[1]?.textContent.trim() && row.cells[1].textContent.trim() !== 'Unassigned' ? 'Assigned' : 'Unassigned');
+        row.style.display = (!query || row.textContent.toLowerCase().includes(query)) && (!type || rowType === type) && (!status || rowStatus === status) && (!window.jobTabStatus || window.jobTabStatus === 'All' || rowStatus === window.jobTabStatus) && (!assignment || rowAssignment === assignment) ? '' : 'none';
+      });
+      const rows = [...document.querySelectorAll('#jobs-tbody tr')];
+      const jobStatus = row => row.dataset.status === 'Open' || row.dataset.status === 'In Progress' ? 'On Site' : row.dataset.status === 'Resolved' ? 'Completed' : row.dataset.status;
+      const visible = rows.filter(row => row.style.display !== 'none').length;
+      document.getElementById('job-results').textContent = `Showing ${visible} of ${rows.length} jobs`;
+      document.getElementById('job-count-all').textContent = rows.length;
+      document.getElementById('job-count-progress').textContent = rows.filter(row => jobStatus(row) === 'On Site').length;
+      document.getElementById('job-count-completed').textContent = rows.filter(row => jobStatus(row) === 'Completed').length;
     }
     function closeBrkModalV2() {
       document.getElementById('new-brk-v2').close();
@@ -221,12 +295,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const trapHtml = trap === 'Yes' ? '<span class="px-gutter-sm py-gutter-xs rounded bg-status-danger-bg text-status-danger-text font-caption text-caption-sm font-medium">Yes</span>' : '<span class="font-caption text-caption-sm text-on-surface-muted">No</span>';
       const tr = document.createElement('tr');
       tr.dataset.status = 'Pending';
+      tr.dataset.priority = prio;
+      tr.dataset.assignment = tech === 'Unassigned' ? 'Unassigned' : 'Assigned';
       tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">${id}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary tabular-nums"><a href="elevator_detail_lft_0025_v2.html" class="underline">${elev}</a></td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${comp}</td><td class="px-gutter-lg py-gutter-md">${trapHtml}</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full ${prioBadge} font-caption text-caption-sm">${prio}</span></td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">${tech}</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Pending</span></td>`;
       tbody.prepend(tr);
+      applyBrkFilters();
       document.getElementById('new-brk-form-v2').reset();
       closeBrkModalV2();
     }
     if (window.location.hash === '#new') document.getElementById('new-brk-v2').showModal();
+    window.applyBrkFilters();
+    window.applyJobFilters();
   </script>
 
 
