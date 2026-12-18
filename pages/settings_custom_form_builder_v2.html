@@ -141,6 +141,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <button type="button" onclick="openFieldModal()" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">add</span>Add Custom Field</button>
         </div>
 
+        <section class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm space-y-gutter-md" aria-labelledby="quotation-template-heading">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md"><div><h2 id="quotation-template-heading" class="font-body text-body-md font-semibold text-on-surface">Quotation Template</h2><p class="font-caption text-caption-sm text-on-surface-muted">Edit the fixed company text, clauses, scopes, features, options and bank details used in new quotations.</p></div><button id="quotation-template-save" type="button" class="rounded bg-primary px-gutter-lg py-gutter-sm font-body text-body-md font-medium text-on-primary">Save Template</button></div>
+          <label for="quotation-template-json" class="block font-caption text-caption-sm">Template content (JSON)<textarea id="quotation-template-json" rows="18" spellcheck="false" class="mt-gutter-xs w-full rounded border border-border bg-surface-subtle p-gutter-md font-mono text-caption-sm"></textarea></label>
+          <p id="quotation-template-message" class="font-caption text-caption-sm text-on-surface-muted" aria-live="polite"></p>
+        </section>
+
         <section class="bg-surface rounded-md border border-border p-gutter-lg shadow-sm flex flex-wrap items-center gap-gutter-sm" aria-label="Module selector">
           <span class="font-caption text-caption-sm text-on-surface-muted mr-gutter-sm">Module:</span>
           <button type="button" onclick="selectModule(&#39;Leads&#39;, this)" class="mod-tab px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-caption text-caption-sm font-medium">Leads</button>

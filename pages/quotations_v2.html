@@ -153,9 +153,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </div>
 
   <dialog id="new-quote-v2" class="quotation-create-dialog z-50 bg-surface border border-border rounded-md shadow-lg p-0 backdrop:bg-on-surface/40">
-  <header class="quotation-dialog-header"><div><h2 class="font-title text-title-lg">New Quotation</h2><p class="font-caption text-caption-sm text-on-surface-muted">Configure lift specifications, commercial pricing, and handover schedule.</p></div><button type="button" onclick="closeQuoteModalV2()" aria-label="Close new quotation" class="quotation-close"><span class="material-symbols-outlined">close</span></button></header>
+  <header class="quotation-dialog-header"><div><h2 class="font-title text-title-lg">New Quotation</h2><p class="font-caption text-caption-sm text-on-surface-muted">Configure the customer, lift and initial commercial estimate.</p></div><button type="button" onclick="closeQuoteModalV2()" aria-label="Close new quotation" class="quotation-close"><span class="material-symbols-outlined">close</span></button></header>
   <form id="new-quote-form-v2" onsubmit="event.preventDefault(); saveQuoteV2();" class="quotation-form">
     <section class="quotation-form-section"><div class="quotation-grid customer-site-grid">
+      <label class="quotation-field"><span class="quotation-field-label">Quote No</span><input id="quote-ref-no-v2" type="text" readonly aria-readonly="true"></label>
+      <label class="quotation-field"><span class="quotation-field-label">Valid Until</span><input id="quote-valid-until-v2" type="date" readonly aria-readonly="true"></label>
       <label class="quotation-field customer-field" for="quote-customer-v2"><span class="quotation-field-label">Customer <em>*</em></span><select id="quote-customer-v2" required autocomplete="organization"><option value="">Select customer</option></select></label>
       <label class="quotation-field site-field" for="quote-site-v2"><span class="quotation-field-label">Site <em>*</em></span><input id="quote-site-v2" type="text" required placeholder="Dharampeth, Nagpur"></label>
     </div></section>
@@ -164,19 +166,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <label class="quotation-field" for="quote-floors-v2"><span class="quotation-field-label">Floors</span><input id="quote-floors-v2" type="text" placeholder="G + 7"></label>
       <label class="quotation-field" for="quote-cap-v2"><span class="quotation-field-label">Capacity</span><input id="quote-cap-v2" type="text" placeholder="8"></label>
       <label class="quotation-field" for="quote-qty-v2"><span class="quotation-field-label">Qty <em>*</em></span><input id="quote-qty-v2" type="number" required min="1" value="1"></label>
-      <label class="quotation-field amount-field" for="quote-amount-v2"><span class="quotation-field-label">Total Amount (&#8377;) <em>*</em></span><input id="quote-amount-v2" type="text" required inputmode="decimal" placeholder="16,50,000"></label>
+      <label class="quotation-field amount-field" for="quote-amount-v2"><span class="quotation-field-label">Base Price (&#8377;) <em>*</em></span><input id="quote-amount-v2" type="text" required inputmode="decimal" placeholder="16,50,000"></label>
       <label class="quotation-field status-field" for="quote-status-v3"><span class="quotation-field-label">Status</span><select id="quote-status-v3"><option>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select></label>
     </div></section>
     <section class="quotation-form-section quotation-payment-section"><div class="quotation-grid payment-grid">
-      <label class="quotation-field" for="quote-advance-v3"><span class="quotation-field-label">Advance received</span><input id="quote-advance-v3" type="number" min="0" value="0"></label>
-      <label class="quotation-field" for="quote-target-v3"><span class="quotation-field-label">Target handover</span><input id="quote-target-v3" type="date"></label>
       <label class="quotation-field remarks-field" for="quote-remarks-v3"><span class="quotation-field-label">Follow-up remarks</span><textarea id="quote-remarks-v3" rows="2" placeholder="Add commercial terms, site readiness notes, or next follow-up details..."></textarea></label>
     </div></section>
     <footer class="quotation-dialog-footer"><a href="quotation_editor_v2.html" class="quotation-editor-link">Open Detailed Editor <span class="material-symbols-outlined">arrow_forward</span></a><div class="quotation-footer-actions"><button type="button" onclick="closeQuoteModalV2()" class="quotation-cancel">Cancel</button><button type="submit" class="quotation-save">Save</button></div></footer>
   </form>
 </dialog>
 <dialog id="quote-pdf-preview" class="z-50 bg-surface border border-border rounded-md shadow-lg p-0 w-[min(96vw,1100px)] h-[90vh] backdrop:bg-on-surface/50">
-  <section class="flex h-full flex-col"><header class="flex items-center justify-between border-b border-border p-gutter-md"><h2 id="quote-pdf-title" class="font-title text-title-lg"></h2><button id="quote-pdf-close" type="button" aria-label="Close quotation preview" class="flex h-10 w-10 items-center justify-center rounded text-on-surface-muted hover:bg-surface-subtle"><span class="material-symbols-outlined">close</span></button></header><iframe id="quote-pdf-frame" title="Quotation PDF preview" class="min-h-0 flex-1 w-full"></iframe></section>
+  <section class="flex h-full flex-col"><header class="flex items-center gap-gutter-md border-b border-border p-gutter-md"><h2 id="quote-pdf-title" class="min-w-0 flex-1 truncate font-title text-title-lg"></h2><button id="quote-pdf-print" type="button" class="rounded bg-primary px-gutter-lg py-gutter-sm font-body text-body-md font-medium text-on-primary">Print / Save PDF</button><button id="quote-pdf-close" type="button" aria-label="Close quotation preview" class="flex h-10 w-10 items-center justify-center rounded text-on-surface-muted hover:bg-surface-subtle"><span class="material-symbols-outlined">close</span></button></header><iframe id="quote-pdf-frame" title="Quotation print preview" class="min-h-0 flex-1 w-full border-0"></iframe></section>
 </dialog>
 <dialog id="convert-project-dialog" class="z-50 w-full max-w-2xl max-h-[92vh] rounded-xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-on-surface/45">
   <form id="convert-project-form" class="flex max-h-[92vh] flex-col">

@@ -131,8 +131,10 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (currentUser()) document.body?.classList.remove('auth-pending');
-    showDemoNotice();
-    renderIdentity();
+    if (document.body?.dataset.printDocument !== 'true') {
+      showDemoNotice();
+      renderIdentity();
+    }
   });
 
   globalThis.Auth = {

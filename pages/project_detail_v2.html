@@ -99,6 +99,7 @@
         </div>
         <div class="flex items-center gap-gutter-md">
           <span id="project-status" class="px-gutter-md py-gutter-xs rounded-full bg-status-info-bg text-status-info-text text-caption-sm">Planned</span>
+          <button id="project-new-contractor-open" type="button" class="px-gutter-lg py-gutter-sm rounded bg-red-700 text-white hover:bg-red-800">+ Add Contractor</button>
           <button id="handover-button" type="button" class="px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary disabled:opacity-40" disabled>Complete Handover</button>
         </div>
       </header>
@@ -125,15 +126,6 @@
         </section>
         <section class="bg-surface border border-border rounded-md px-gutter-lg">
           <dl id="overview-fields" class="divide-y divide-border"></dl>
-        </section>
-        <section class="project-overview-card bg-surface border border-border rounded-md p-gutter-lg">
-          <div class="mb-gutter-md"><h2 class="font-body font-semibold">Project Contractors</h2><p class="mt-1 text-caption-sm text-on-surface-muted">Add or assign contractors at any stage of the project.</p></div>
-          <form id="project-contractor-form" class="grid grid-cols-1 gap-gutter-md md:grid-cols-[1fr_1fr_auto] md:items-end">
-            <label class="text-caption-sm">Existing contractor<select id="project-contractor-select" class="mt-1 w-full rounded border-border"><option value="">Choose contractor...</option></select></label>
-            <label class="text-caption-sm">Or add a new contractor<input id="project-contractor-new" type="text" placeholder="Contractor name" class="mt-1 w-full rounded border-border"></label>
-            <button type="submit" class="rounded-md bg-red-700 px-gutter-lg py-gutter-sm text-caption-sm font-semibold text-white hover:bg-red-800">Assign Contractor</button>
-          </form>
-          <p id="project-contractor-feedback" class="mt-2 text-caption-sm text-emerald-700" aria-live="polite"></p>
         </section>
         <section class="project-overview-card bg-surface border border-border rounded-md p-gutter-lg">
           <h2 class="font-body font-semibold mb-gutter-md">Linked Records</h2>
@@ -224,5 +216,25 @@
       </main>
     </div>
   </div>
+  <dialog id="new-contractor-dialog" class="z-50 m-auto w-[min(960px,calc(100%-2rem))] max-w-none rounded-2xl border border-border bg-surface p-0 shadow-2xl backdrop:bg-on-surface/45">
+    <form id="new-contractor-form" class="overflow-hidden rounded-2xl">
+      <header class="flex items-start justify-between gap-4 border-b border-border px-6 py-5"><div><h2 class="font-title text-xl font-bold">Project Contractors</h2><p class="mt-1 text-sm text-on-surface-muted">Toggle existing contractors on the left or create a new master entry on the right.</p></div><button type="button" id="new-contractor-close" class="flex h-9 w-9 items-center justify-center rounded text-on-surface-muted hover:bg-surface-subtle" aria-label="Close"><span class="material-symbols-outlined">close</span></button></header>
+      <div class="grid grid-cols-1 md:grid-cols-2">
+        <section class="min-h-[390px] space-y-5 border-b border-border bg-surface-subtle/50 px-6 py-6 md:border-b-0 md:border-r">
+          <div><h3 class="font-semibold">Assign Existing Contractor</h3><div class="mt-2 flex gap-2"><label class="relative min-w-0 flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-muted">search</span><input id="project-contractor-search" type="search" list="project-contractor-options" placeholder="Search contractor to assign..." class="h-12 w-full rounded-xl border border-border bg-white pl-10 pr-3 text-sm"><datalist id="project-contractor-options"></datalist></label><button id="project-assign-selected" type="button" class="rounded-xl border border-border bg-white px-4 text-sm font-semibold text-slate-700">Assign</button></div></div>
+          <div><div class="mb-3 flex items-center justify-between"><h3 class="font-semibold">Assigned to this project</h3><span id="project-assigned-count" class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">0 assigned</span></div><div id="project-assigned-contractors" class="space-y-2"></div></div>
+          <p id="project-contractor-feedback" class="text-sm text-emerald-700" aria-live="polite"></p>
+        </section>
+        <section class="space-y-4 px-6 py-6">
+          <div class="flex items-center justify-between"><h3 class="font-semibold">Add New Contractor</h3><span class="text-sm text-slate-400">Saves to master</span></div>
+          <label class="block text-sm">Contractor Name <span class="text-red-600">*</span><input id="nc-name" type="text" required placeholder="e.g. Sharma Installation Works" class="mt-2 h-12 w-full rounded-xl border border-border px-4 text-sm"></label>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="block text-sm">Mobile Number<input id="nc-mobile" type="tel" placeholder="10-digit mobile" class="mt-2 h-12 w-full rounded-xl border border-border px-4 text-sm"></label><label class="block text-sm">Category<select id="nc-category" class="mt-2 h-12 w-full rounded-xl border border-border px-4 text-sm"><option>Installation</option><option>Scrap Holding</option><option>Other</option></select></label></div>
+          <label class="block text-sm">Address<textarea id="nc-address" rows="2" placeholder="Full address" class="mt-2 w-full rounded-xl border border-border px-4 py-3 text-sm"></textarea></label>
+          <div><div class="mb-2 flex items-center justify-between"><span class="text-sm font-semibold uppercase tracking-wide text-on-surface-muted">Custom Fields</span><button type="button" id="nc-add-field" class="text-sm font-semibold text-red-700">+ Add Field</button></div><div id="nc-fields-list" class="max-h-32 space-y-2 overflow-y-auto overscroll-contain pr-2"></div></div>
+        </section>
+      </div>
+      <footer class="flex justify-end gap-3 border-t border-border px-6 py-4"><button type="button" id="nc-cancel" class="h-11 rounded-xl border border-border bg-white px-5 font-medium">Cancel</button><button type="submit" class="h-11 rounded-xl bg-red-700 px-5 font-semibold text-white hover:bg-red-800">Save &amp; Assign</button></footer>
+    </form>
+  </dialog>
 </body>
 </html>

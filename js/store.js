@@ -20,6 +20,138 @@
     ['Door', 'F'], ['Electrical', 'G'], ['Wiring', 'G'],
     ['Testing & commissioning', 'H'], ['Statutory inspection', 'I'], ['Final handover', 'I']
   ];
+  const QUOTATION_TEMPLATE_DEFAULTS = {
+    company: { name: 'Vertistepz Parkon Pvt. Ltd.', brand: 'VTS Elevators', address: 'F-7, Shivdarshan Apartment-2, Telephone Nagar, Umred Road, Dighori, Nagpur - 440024', logoPath: '../assets/logo.jpg', phone: '+91 75587 70781', email: 'info@vertistepz.com', website: 'www.vertistepz.com', gstin: '' },
+    introLetter: [
+      'Thank you for giving us an opportunity to provide a proposal for Supply & Installation of Elevator at your prestigious project. We would like to give you a brief on the proposed technical and commercial details through this quotation.',
+      'We are confident that you will find our proposal in line with your expectation. We take pleasure in providing any further information and will consider it an honor to call on you.',
+      'We thank you once again for your interest shown in VTS Elevators and look forward to receiving your valued order.',
+      'We, in the meantime, assure you of our best attention and services at all times.'
+    ],
+    paymentTerms: [
+      { percent: 10, description: 'With confirmed purchase order' },
+      { percent: 70, description: 'Before material dispatch' },
+      { percent: 10, description: 'On installation completion' },
+      { percent: 10, description: 'On testing and handover' }
+    ],
+    bank: { beneficiary: 'Vertical Transportation System', bankName: 'IDFC First Bank', accountNumber: '10145857841', branch: 'Indore', ifsc: 'IDFB0041271' },
+    taxesClause: 'All applicable taxes are exclusive unless stated otherwise. Any tax rate change or statutory levy introduced after the quotation date will be charged at the applicable rate.',
+    freeMaintenanceClause: 'Free maintenance is provided for 12 months from physical completion and handover, including parts against manufacturing defects. This period is not extended due to delays at site after the equipment is ready for handover.',
+    deliveryClause: 'Delivery and erection are estimated at 15 weeks from the later of receipt of order, advance payment, approved layout, technical settlement, site readiness and availability of power.',
+    notes: [
+      'Offer is valid for 30 days from the quotation date.',
+      'Legal ownership of supplied material remains with VTS until full payment is received.',
+      'Advance payments are non-refundable once procurement is initiated.',
+      'Courts at Nagpur shall have jurisdiction.'
+    ],
+    civilScope: ['Lift well and shaft construction as per approved drawings', 'Pit, overhead and machine space readiness', 'Necessary openings, lintels and supports', 'Pit ladder supply and fixing by VTS'],
+    electricalScope: ['Power supply and main switch at machine location', 'Earthing and electrical connection up to the lift controller', 'Adequate temporary power during installation', 'Building wiring and lighting outside the elevator equipment'],
+    safety: ['Automatic Rescue System (ARS)', 'Manual rescue operation', 'Emergency car light', 'Alarm bell', 'Overspeed governor (OSG)', 'Motor overheat protection', 'Overload protection', 'Infrared safety curtain', 'Phase and single-phase protection'],
+    standard: ['Rear handrail', 'Attendant mode', 'Door open / close buttons', 'False call cancellation', 'Voice announcement', 'Two-way intercom', 'Fire operation switch', 'Nudging operation', 'Visual call confirmation'],
+    options: [
+      { name: 'Biometric Security', selected: false, price: 22000 },
+      { name: 'Advance Door Opening Control', selected: false, price: 16000 },
+      { name: 'Remote Monitoring (Cloud Support)', selected: false, price: 75000 },
+      { name: 'Mobile Control (Cloud Support)', selected: false, price: 75000 },
+      { name: 'Regenerative Drive', selected: false, price: 65000 },
+      { name: 'Belt System', selected: false, price: 95000 }
+    ]
+  };
+
+  function mergeDefaults(target, defaults) {
+    if (Array.isArray(defaults)) return Array.isArray(target) ? target : defaults.map(item => item && typeof item === 'object' ? { ...item } : item);
+    if (!defaults || typeof defaults !== 'object') return target == null ? defaults : target;
+    const output = target && typeof target === 'object' && !Array.isArray(target) ? { ...target } : {};
+    Object.entries(defaults).forEach(([key, value]) => { output[key] = mergeDefaults(output[key], value); });
+    return output;
+  }
+
+  function quotationDefaults(quote, index) {
+    const now = new Date();
+    const created = quote.createdAt ? new Date(quote.createdAt) : now;
+    const validity = new Date(created.getTime() + 30 * 86400000);
+    const dateText = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const number = String(quote.id || '').match(/QT-(\d+)/)?.[1] || String(index + 1).padStart(4, '0');
+    const capacity = String(quote.capacity || '8 Pax');
+    const persons = Number(capacity.match(/\d+/)?.[0]) || 8;
+    const floors = String(quote.floors || (quote.stops ? `G+${Math.max(0, Number(quote.stops) - 1)}` : 'G+4'));
+    const stops = Number(quote.stops) || Math.max(1, Number(floors.match(/\d+/g)?.at(-1) || 4) + 1);
+    const options = quote.options || QUOTATION_TEMPLATE_DEFAULTS.options.map(item => ({ ...item }));
+    const pricing = quote.pricing || {};
+    const basePrice = Number(pricing.basePrice ?? quote.basic ?? quote.final ?? 0) || 0;
+    const qty = Number(pricing.qty ?? quote.quantity ?? 1) || 1;
+    const discount = Number(pricing.discount ?? quote.discount ?? 0) || 0;
+    const gstPct = Number(pricing.gstPct ?? quote.gst ?? 18) || 0;
+    const optionsTotal = options.filter(item => item.selected).reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const net = Math.max(0, basePrice * qty + optionsTotal - discount);
+    const final = Math.round(net * (1 + gstPct / 100));
+    const spec = mergeDefaults(quote.spec, {
+      units: Number(quote.quantity || pricing.qty || 1), machinePosition: 'Machine Room Less', passengerCapacity: `${persons} persons`, weightKg: persons * 68,
+      floors, stops, openings: stops, motorType: 'Gearless Machine', motorCapacityKw: '4.9 kW / 6.568 HP',
+      driveControl: 'Arkel Monoblock, cloud support compatible with regenerative drive', speedMps: '1.0 m/s',
+      accessibility: 'One Side', operation: 'Full Collective Simplex Serial Communication', makeRoping: 'USHA Martine / 2:1',
+      minimumFloorToFloorMm: '2600 mm', overheadMm: '4500 mm', pitDepthMm: '1500 mm', shaftWalls: 'RCC / Brick',
+      shaftAvailable: 'Brick', shaftWidthMm: '1250 mm', shaftDepthMm: '1250 mm', travelM: '17.5 m', floorDesignation: floors
+    });
+    spec.floors = floors; spec.stops = stops; spec.openings = Number(spec.openings) || stops;
+    spec.passengerCapacity = `${persons} persons`; spec.weightKg = Number(spec.weightKg) || persons * 68;
+    const design = mergeDefaults(quote.design, {
+      cabinSize: '840 × 1150 × 2140 mm', cabinFinish: 'Stainless steel', rearPanels: 'SS Hairline & Mirror',
+      sidePanels: 'SS Hairline', flooring: '18 mm recess for granite supplied and fixed by customer',
+      falseCeiling: 'SS Hairline', illumination: 'LED lighting', ventilation: 'Blower',
+      carOperatingPanel: 'Stainless steel push-button panel', landingOperatingPanel: 'Stainless steel call panel',
+      display: 'Dot-matrix car and landing displays', doorOperation: 'Automatic telescopic left opening',
+      doorClearWidthMm: '700 mm', doorClearHeightMm: '2000 mm', doorFinish: 'SS Hairline', doorStyle: 'Glass door with frame'
+    });
+    const featureSet = mergeDefaults(quote.features, { safety: QUOTATION_TEMPLATE_DEFAULTS.safety.map(name => ({ name, selected: true })), standard: QUOTATION_TEMPLATE_DEFAULTS.standard.map(name => ({ name, selected: true })) });
+    const terms = mergeDefaults(quote.terms, { payment: QUOTATION_TEMPLATE_DEFAULTS.paymentTerms.map(item => ({ ...item })), validityDays: 30, deliveryWeeks: 15, freeMaintMonths: 12, notes: [...QUOTATION_TEMPLATE_DEFAULTS.notes] });
+    return {
+      refNo: quote.refNo || `VTS/NI/${created.getFullYear()}/Q${number}`,
+      validUntil: quote.validUntil || dateText(validity), spec, design, features: featureSet, options,
+      pricing: { package: pricing.package || 'Standard', basePrice, qty, optionsTotal, discount, gstPct, net, final, inWords: pricing.inWords || indianAmountWords(final) },
+      terms, revisions: Array.isArray(quote.revisions) ? quote.revisions : []
+    };
+  }
+
+  function indianAmountWords(input) {
+    const number = Math.max(0, Math.round(Number(input) || 0));
+    if (!number) return 'Zero rupees only';
+    const small = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const underThousand = value => {
+      const parts = [];
+      if (value >= 100) { parts.push(`${small[Math.floor(value / 100)]} Hundred`); value %= 100; }
+      if (value >= 20) { parts.push(tens[Math.floor(value / 10)]); value %= 10; }
+      if (value) parts.push(small[value]);
+      return parts.join(' ');
+    };
+    let rest = number; const chunks = [];
+    [['Crore', 10000000], ['Lakh', 100000], ['Thousand', 1000], ['', 1]].forEach(([label, size]) => {
+      const part = Math.floor(rest / size); rest %= size;
+      if (part) chunks.push(`${underThousand(part)}${label ? ` ${label}` : ''}`);
+    });
+    return `${chunks.join(' ')} rupees only`;
+  }
+
+  function ensureQuotationData() {
+    const config = settings();
+    const company = config.quotationTemplate?.company;
+    if (company?.name === 'Vertical Transportation System' && company?.address === 'Nagpur, Maharashtra') {
+      Object.assign(company, QUOTATION_TEMPLATE_DEFAULTS.company);
+    }
+    if (company?.address === 'F-7 Shivdarshan Apartment-2, Telephone Nagar, Umred Road, Dighori, Nagpur 440024') company.address = QUOTATION_TEMPLATE_DEFAULTS.company.address;
+    if (company?.phone === '+91 7558770781') company.phone = QUOTATION_TEMPLATE_DEFAULTS.company.phone;
+    config.quotationTemplate = mergeDefaults(config.quotationTemplate, QUOTATION_TEMPLATE_DEFAULTS);
+    saveSettings(config);
+    const rows = read('quotations');
+    let changed = false;
+    rows.forEach((quote, index) => {
+      const defaults = quotationDefaults(quote, index);
+      const migrated = { ...quote, ...defaults };
+      if (JSON.stringify(quote) !== JSON.stringify(migrated)) { Object.assign(quote, migrated); changed = true; }
+    });
+    if (changed) write('quotations', rows);
+  }
   const MEMORY = Object.create(null);
   ENTITY_NAMES.forEach(name => { MEMORY[name] = null; });
   let memoryMode = false;
@@ -361,6 +493,7 @@
         if (globalThis.localStorage.getItem('liftcare_v3_seeded') === 'true') {
           ensureDemoCredentials();
           ensureAttendanceSeed();
+          ensureQuotationData();
           read('projects').forEach(project => {
             addChecklistForProject(project);
             addMilestonesForProject(project);
@@ -456,7 +589,7 @@
         { id: 'ATT-DEMO-02', employeeId: 'EMP-0002', date: new Date().toISOString().slice(0, 10), checkIn: '09:25', checkOut: '', hours: 0, status: 'Present', late: true, overtimeHours: 0, siteId: 'SITE-NAGPUR', locationStatus: 'Unavailable', source: 'admin', ...meta },
         { id: 'ATT-DEMO-03', employeeId: 'EMP-0003', date: new Date().toISOString().slice(0, 10), checkIn: '09:02', checkOut: '', hours: 0, status: 'Present', late: false, overtimeHours: 0, siteId: 'SITE-NAGPUR', locationStatus: 'Unavailable', source: 'admin', ...meta }
       ],
-      settings: [{ id: 'settings', activeRole: 'Admin', counters: {}, ...meta }],
+      settings: [{ id: 'settings', activeRole: 'Admin', counters: {}, quotationTemplate: mergeDefaults(null, QUOTATION_TEMPLATE_DEFAULTS), ...meta }],
       auditLog: []
     };
 
@@ -478,6 +611,7 @@
       status: 'Pending', remarks: '', ...meta
     }));
     write('milestones', seeds.milestones);
+    ensureQuotationData();
     ensureCounterValues();
     writeAudit('seed', 'settings', 'settings', null, { seeded: true });
     if (!memoryMode) {
@@ -512,6 +646,7 @@
     write('users', users);
     write('settings', [{ id: 'settings', activeRole: 'Admin', counters: {} }]);
     write('auditLog', []);
+    ensureQuotationData();
     try { globalThis.localStorage.setItem('liftcare_v3_seeded', 'true'); } catch (error) { memoryMode = true; }
     return true;
   }

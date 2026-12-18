@@ -470,47 +470,24 @@
       </select>
       <label class="block font-caption text-caption-sm mt-gutter-md mb-gutter-xs" for="quote-remarks-v3">Follow-up remarks</label>
       <textarea id="quote-remarks-v3" rows="2" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></textarea>
-      <div class="grid grid-cols-2 gap-gutter-md mt-gutter-md"><label class="text-caption-sm">Advance received<input id="quote-advance-v3" type="number" min="0" value="0" class="mt-1 w-full rounded border-border"></label><label class="text-caption-sm">Target handover<input id="quote-target-v3" type="date" class="mt-1 w-full rounded border-border"></label></div>`;
+      <div class="mt-gutter-md rounded border border-border bg-surface-subtle p-gutter-md text-caption-sm text-on-surface-muted">Advance and handover schedule are recorded during project execution.</div>`;
     form.querySelector('#quote-amount-v2')?.parentElement?.after(container);
   }
 
-  let quotationPdfUrl = '';
   function downloadQuotationPdf(quote) {
     if (!quote) return;
-    const lines = [
-      'LIFTCARE QUOTATION', '', `Quote No: ${quote.id} ${quote.version || 'v1'}`,
-      `Customer: ${quote.customer || ''}`, `Site: ${quote.site || ''}`,
-      `Lift Type: ${quote.liftType || ''}`, `Capacity: ${quote.capacity || '-'}`,
-      `Floors / Stops: ${quote.floors || quote.stops || '-'}`, `Quantity: ${quote.quantity || 1}`,
-      `Status: ${quote.status || 'Draft'}`, `Amount: ${formatMoney(quote.final || quote.basic || 0)}`,
-      '', 'Technical Specifications', ...(quote.technicalSpecs || []).filter(Boolean),
-      '', 'Terms', quote.terms || quote.followUpRemarks || 'As discussed.'
-    ];
-    const escapePdf = value => String(value).normalize('NFKD').replace(/[^\x20-\x7E]/g, '').replace(/([\\()])/g, '\\$1');
-    const commands = ['BT', '/F1 11 Tf', '50 790 Td'];
-    lines.forEach((line, index) => { if (index) commands.push('0 -18 Td'); commands.push(`(${escapePdf(line)}) Tj`); });
-    commands.push('ET');
-    const stream = commands.join('\n');
-    const objects = [
-      '<< /Type /Catalog /Pages 2 0 R >>',
-      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
-      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
-    ];
-    let pdf = '%PDF-1.4\n'; const offsets = [0];
-    objects.forEach((object, index) => { offsets.push(pdf.length); pdf += `${index + 1} 0 obj\n${object}\nendobj\n`; });
-    const xref = pdf.length; pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-    offsets.slice(1).forEach(offset => { pdf += `${String(offset).padStart(10, '0')} 00000 n \n`; });
-    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-    if (quotationPdfUrl) URL.revokeObjectURL(quotationPdfUrl);
-    quotationPdfUrl = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
     const dialog = document.getElementById('quote-pdf-preview');
-    const customerTitle = (quote.customer || 'Customer').toLowerCase().replace(/\b\p{L}/gu, character => character.toUpperCase());
-    document.getElementById('quote-pdf-title').textContent = `${customerTitle} · ${quote.id} ${quote.version || 'v1'}`;
-    document.getElementById('quote-pdf-frame').src = quotationPdfUrl;
-    document.getElementById('quote-pdf-close').onclick = () => dialog.close();
-    dialog.showModal();
+    const frame = document.getElementById('quote-pdf-frame');
+    const title = document.getElementById('quote-pdf-title');
+    if (!dialog || !frame || !title) return;
+    title.textContent = `${quote.customer || 'Customer'} · ${quote.refNo || quote.id}`;
+    const printButton = document.getElementById('quote-pdf-print');
+    if (printButton) {
+      printButton.disabled = true;
+      printButton.title = 'Quotation is loading';
+    }
+    frame.src = `quotation_print_v2.html?id=${encodeURIComponent(quote.id)}&embedded=1`;
+    if (!dialog.open) dialog.showModal();
   }
 
   function shareQuotationWhatsApp(quote) {
@@ -660,6 +637,8 @@
     const customerName = customer?.name || '';
     const previous = Store.list('quotations', quote => quote.leadId === leadId);
     const amount = Number(String(document.getElementById('quote-amount-v2').value).replace(/[^\d.-]/g, '')) || 0;
+    const gstPct = 18;
+    const finalAmount = Math.round(amount * (1 + gstPct / 100));
     const status = document.getElementById('quote-status-v3')?.value || 'Draft';
     const quote = Store.create('quotations', {
       version: `v${previous.length + 1}`, leadId: lead?.id || '', customerId: customer?.id || '',
@@ -669,10 +648,25 @@
       stops: lead?.stops || parseInt(document.getElementById('quote-floors-v2').value, 10) || 0,
       capacity: document.getElementById('quote-cap-v2').value,
       quantity: Number(document.getElementById('quote-qty-v2').value) || 1,
-      basic: amount, discount: 0, gst: 0, final: amount, status,
+      basic: amount, discount: 0, gst: gstPct, final: finalAmount, status,
       followUpRemarks: document.getElementById('quote-remarks-v3')?.value || '',
-      advanceReceived: Number(document.getElementById('quote-advance-v3')?.value) || 0,
-      targetHandoverDate: document.getElementById('quote-target-v3')?.value || '', doors: lead?.doors || ''
+      doors: lead?.doors || '', quantity: Number(document.getElementById('quote-qty-v2').value) || 1
+    });
+    const optionList = Store.get('settings', 'settings')?.quotationTemplate?.options || [];
+    const options = optionList.map(item => ({ ...item, selected: false }));
+    const persons = Number(String(quote.capacity).match(/\d+/)?.[0]) || 8;
+    const floorDigits = String(quote.floors).match(/\d+/g) || [];
+    const stops = Math.max(1, Number(floorDigits.at(-1) || 4) + 1);
+    const quoteNumber = String(quote.id.match(/QT-(\d+)/)?.[1] || '0001').padStart(4, '0');
+    const now = new Date(); const valid = new Date(now.getTime() + 30 * 86400000);
+    Store.update('quotations', quote.id, {
+      refNo: `VTS/NI/${now.getFullYear()}/Q${quoteNumber}`,
+      validUntil: `${valid.getFullYear()}-${String(valid.getMonth() + 1).padStart(2, '0')}-${String(valid.getDate()).padStart(2, '0')}`,
+      spec: { units: quote.quantity, machinePosition: 'Machine Room Less', passengerCapacity: `${persons} persons`, weightKg: persons * 68, floors: quote.floors, stops, openings: stops, motorType: 'Gearless Machine', motorCapacityKw: '4.9 kW / 6.568 HP', driveControl: 'Arkel Monoblock, cloud support compatible with regenerative drive', speedMps: '1.0 m/s', accessibility: 'One Side', operation: 'Full Collective Simplex Serial Communication', makeRoping: 'USHA Martine / 2:1', minimumFloorToFloorMm: '2600 mm', overheadMm: '4500 mm', pitDepthMm: '1500 mm', shaftWalls: 'RCC / Brick', shaftAvailable: 'Brick', shaftWidthMm: '1250 mm', shaftDepthMm: '1250 mm', travelM: '17.5 m', floorDesignation: quote.floors },
+      design: {}, features: { safety: [], standard: [] }, options,
+      pricing: { package: 'Standard', basePrice: amount / quote.quantity, qty: quote.quantity, optionsTotal: 0, discount: 0, gstPct, net: amount, final: finalAmount, inWords: amountInWordsIndian(finalAmount) },
+      terms: { payment: [], validityDays: 30, deliveryWeeks: 15, freeMaintMonths: 12, notes: [] }, revisions: [],
+      final: finalAmount, basic: amount, gst: gstPct, quantity: quote.quantity, stops
     });
     if (lead) Store.update('leads', lead.id, { quotationId: quote.id, status: ['Converted', 'Lost'].includes(lead.status) ? lead.status : 'Negotiation' });
     form.reset();
@@ -684,7 +678,35 @@
     const form = document.getElementById('new-quote-form-v2');
     if (!form) return;
     quoteStatusControl(form);
+    const previewDialog = document.getElementById('quote-pdf-preview');
+    document.getElementById('quote-pdf-close')?.addEventListener('click', () => previewDialog?.close());
+    const printButton = document.getElementById('quote-pdf-print');
+    if (printButton) printButton.disabled = true;
+    document.getElementById('quote-pdf-frame')?.addEventListener('load', () => {
+      const frame = document.getElementById('quote-pdf-frame');
+      const ready = frame?.contentDocument?.querySelectorAll('#quotation-print-content .print-page').length === 3;
+      if (printButton) {
+        printButton.disabled = !ready;
+        printButton.title = ready ? 'Open the browser print dialog to print or save as PDF' : 'Quotation is still loading';
+      }
+    });
+    printButton?.addEventListener('click', () => {
+      const frame = document.getElementById('quote-pdf-frame');
+      if (printButton.disabled || frame?.contentDocument?.querySelectorAll('#quotation-print-content .print-page').length !== 3) return;
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch (error) {
+        console.error('Could not open quotation print dialog.', error);
+      }
+    });
     populateQuotationCustomers();
+    const settings = Store.get('settings', 'settings') || {};
+    const nextQuoteId = Store.nextId ? (Number(settings.counters?.QT) || 0) + 1 : 1;
+    const quoteNo = `VTS/NI/${new Date().getFullYear()}/Q${String(nextQuoteId).padStart(4, '0')}`;
+    const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+    const quoteRef = document.getElementById('quote-ref-no-v2'); if (quoteRef) quoteRef.value = quoteNo;
+    const quoteValid = document.getElementById('quote-valid-until-v2'); if (quoteValid) quoteValid.value = validUntil;
     initializeProjectConversionDialog();
     window.saveQuoteV2 = saveQuoteToStore;
     renderQuotes();
@@ -735,7 +757,7 @@
       leadId: quote.leadId, quotationId: quote.id, customerId: quote.customerId,
       customer: quote.customer, site: quote.site, siteAddress: quote.site,
       liftType: quote.liftType, capacity: quote.capacity, stops: quote.stops,
-      doors: quote.doors || '', finalValue: quote.final,
+      doors: quote.doors || '', spec: quote.spec || {}, design: quote.design || {}, finalValue: quote.final,
       advanceReceived: Number(quote.advanceReceived) || 0, targetHandoverDate: target,
       contractorId: contractor.id, contractorName: contractor.name, contractors: contractor.assignments || [], assignedEmployeeIds: contractor.employeeIds || [], status: 'Confirmed', projectId: ''
     });
@@ -745,7 +767,7 @@
       siteAddress: quote.site, contractorId: contractor.id, contractorName: contractor.name, contractors: contractor.assignments || [], assignedEmployeeIds: contractor.employeeIds || [], projectManager: (contractor.employeeNames || [])[0] || 'Amit Kulkarni',
       leadId: quote.leadId, quotationId: quote.id, orderId: order.id,
       liftType: quote.liftType, capacity: quote.capacity, stops: quote.stops,
-      doors: quote.doors || '', finalValue: quote.final,
+      doors: quote.doors || '', spec: quote.spec || {}, design: quote.design || {}, features: quote.features || {}, finalValue: quote.final,
       advanceReceived: Number(quote.advanceReceived) || 0,
       targetHandoverDate: target, plannedStart: new Date().toISOString().slice(0, 10),
       plannedEnd: target, actualStart: '', actualEnd: '', status: 'Planned'
@@ -795,7 +817,7 @@
         const value = row.querySelector('[data-nc-field-value]').value.trim();
         if (key) customFields[key] = value;
       });
-      const contractor = Store.create('contractors', {
+      const contractor = Store.list('contractors', item => item.name.toLowerCase() === name.toLowerCase())[0] || Store.create('contractors', {
         name,
         mobile: document.getElementById('nc-mobile').value.trim(),
         address: document.getElementById('nc-address').value.trim(),
@@ -808,6 +830,21 @@
       fillConvertContractorSelect(contractor.id);
       const budget = document.getElementById('convert-new-contractor-budget');
       if (budget) budget.focus();
+      const projectId = getPageParam('id');
+      if (projectId && document.getElementById('project-assigned-contractors')) {
+        const project = Store.get('projects', projectId);
+        const assignments = Array.isArray(project.contractors) ? project.contractors.slice() : [];
+        const assigned = assignments.some(item => {
+          const assignedName = typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name;
+          return assignedName?.toLowerCase() === contractor.name.toLowerCase();
+        }) || project.contractorId === contractor.id || project.contractorName?.toLowerCase() === contractor.name.toLowerCase();
+        if (!assigned) {
+          assignments.push({ id: contractor.id, name: contractor.name, category: contractor.category || 'Installation', budget: 0 });
+          Store.update('projects', projectId, { contractors: assignments });
+        }
+        document.getElementById('project-contractor-feedback').textContent = assigned ? `${contractor.name} is already assigned to this project.` : `${contractor.name} added and assigned to this project.`;
+        renderProject(projectId);
+      }
     });
   }
 
@@ -879,6 +916,79 @@
     });
   }
 
+  const QUOTE_SPEC_FIELDS = {
+    units: 'Unit Nos', machinePosition: 'Machine position', passengerCapacity: 'Passenger capacity', weightKg: 'Capacity (kg)',
+    floors: 'Floor designation', stops: 'Stops', openings: 'Openings', motorType: 'Motor type', motorCapacityKw: 'Motor capacity',
+    driveControl: 'Drive / controller', speedMps: 'Speed', accessibility: 'Accessibility', operation: 'Operation', makeRoping: 'Make / roping',
+    minimumFloorToFloorMm: 'Minimum floor-to-floor', overheadMm: 'Overhead', pitDepthMm: 'Pit depth', shaftWalls: 'Shaft walls',
+    shaftAvailable: 'Shaft available', shaftWidthMm: 'Shaft width', shaftDepthMm: 'Shaft depth', travelM: 'Approx. travel'
+  };
+  const QUOTE_DESIGN_FIELDS = {
+    cabinSize: 'Cabin clear size', cabinFinish: 'Cabin finish', rearPanels: 'Rear panels', sidePanels: 'Side panels', flooring: 'Flooring',
+    falseCeiling: 'False ceiling', illumination: 'Lighting', ventilation: 'Ventilation', carOperatingPanel: 'Car operating panel',
+    landingOperatingPanel: 'Landing operating panel', display: 'Displays', doorOperation: 'Door operation', doorClearWidthMm: 'Door clear width',
+    doorClearHeightMm: 'Door clear height', doorFinish: 'Door finish', doorStyle: 'Door style'
+  };
+
+  function amountInWordsIndian(input) {
+    const number = Math.max(0, Math.round(Number(input) || 0));
+    if (!number) return 'Zero rupees only';
+    const small = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const underThousand = value => {
+      const parts = [];
+      if (value >= 100) { parts.push(`${small[Math.floor(value / 100)]} Hundred`); value %= 100; }
+      if (value >= 20) { parts.push(tens[Math.floor(value / 10)]); value %= 10; }
+      if (value) parts.push(small[value]);
+      return parts.join(' ');
+    };
+    let rest = number; const chunks = [];
+    [['Crore', 10000000], ['Lakh', 100000], ['Thousand', 1000], ['', 1]].forEach(([label, size]) => {
+      const part = Math.floor(rest / size); rest %= size;
+      if (part) chunks.push(`${underThousand(part)}${label ? ` ${label}` : ''}`);
+    });
+    return `${chunks.join(' ')} rupees only`;
+  }
+
+  function quoteFieldMarkup(path, label, value, type = 'text') {
+    const safePath = escapeHtml(path);
+    const content = type === 'textarea'
+      ? `<textarea data-quote-path="${safePath}" rows="2" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">${escapeHtml(value ?? '')}</textarea>`
+      : `<input data-quote-path="${safePath}" type="${type}" value="${escapeHtml(value ?? '')}" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">`;
+    return `<label class="block font-caption text-caption-sm">${escapeHtml(label)}${content}</label>`;
+  }
+
+  function renderQuoteChecklists(root, quote, key, defaults) {
+    const values = quote.features?.[key] || defaults.map(name => ({ name, selected: true }));
+    root.innerHTML = values.map((item, index) => `<label class="flex items-center gap-gutter-sm rounded border border-border p-gutter-sm font-body text-body-md"><input type="checkbox" data-feature-group="${key}" data-feature-index="${index}" ${item.selected ? 'checked' : ''} class="rounded border-border text-primary"><span>${escapeHtml(item.name)}</span></label>`).join('');
+  }
+
+  function updateQuotePreview() {
+    const valueAt = path => document.querySelector(`[data-quote-path="${path}"]`)?.value;
+    const qty = Math.max(1, Number(valueAt('pricing.qty')) || 1);
+    const base = Math.max(0, Number(valueAt('pricing.basePrice')) || 0);
+    const discount = Math.max(0, Number(valueAt('pricing.discount')) || 0);
+    const gst = Math.max(0, Number(valueAt('pricing.gstPct')) || 0);
+    const options = [...document.querySelectorAll('[data-option-price]')].reduce((sum, input) => {
+      const checkbox = document.querySelector(`[data-option-index="${input.dataset.optionPrice}"]`);
+      return sum + (checkbox?.checked ? (Number(input.value) || 0) : 0);
+    }, 0);
+    const net = Math.max(0, base * qty + options - discount);
+    const final = Math.round(net * (1 + gst / 100));
+    const money = value => `₹ ${Number(value).toLocaleString('en-IN')}`;
+    ['q-preview-base', 'q-preview-options', 'q-preview-net', 'q-preview-final'].forEach((id, index) => {
+      const node = document.getElementById(id);
+      if (node) node.textContent = money([base * qty, options, net, final][index]);
+    });
+    const words = amountInWordsIndian(final);
+    const wordNode = document.getElementById('q-preview-words'); if (wordNode) wordNode.textContent = words;
+    const customer = document.getElementById('qe-customer')?.value || 'Customer';
+    const lift = document.getElementById('qe-lift-type')?.value || 'Lift';
+    const preview = document.getElementById('q-preview-summary');
+    if (preview) preview.textContent = `${customer} · ${lift} · Qty ${qty}`;
+  }
+  window.calcQuoteTotal = updateQuotePreview;
+
   function initializeQuotationEditor() {
     if (!location.pathname.includes('quotation_editor_v2')) return;
     const quoteId = getPageParam('id');
@@ -886,67 +996,267 @@
     const leadId = getPageParam('leadId');
     const lead = !quote && leadId ? Store.get('leads', leadId) : null;
     const leadCustomer = lead ? Store.get('customers', lead.customerId) : null;
-    const main = document.querySelector('main');
-    if ((quote || lead) && main) {
-      const heading = main.querySelector('h1');
-      if (heading) heading.textContent = quote ? `Detailed Quotation Editor - ${quote.id} ${quote.version || 'v1'}` : `Detailed Quotation Editor - New Quote for ${leadCustomer?.name || lead.name}`;
-      const fields = main.querySelectorAll('article input[type="text"]');
-      const defaults = quote
-        ? [quote.customer, quote.site, `${quote.capacity || ''} ${quote.liftType || ''}`, quote.floors || `Stops: ${quote.stops || ''}`, '', '']
-        : [leadCustomer?.name || lead.name, lead.siteAddress || lead.site || leadCustomer?.siteAddress || lead.city, `${lead.capacity || ''} ${lead.liftType || ''}`, `Stops: ${lead.stops || ''}`, lead.doors || '', ''];
-      defaults.forEach((value, index) => { if (fields[index] && value) fields[index].value = quote?.technicalSpecs?.[index] || value; });
-      const terms = main.querySelector('textarea');
-      if (terms && quote?.terms) terms.value = quote.terms;
-      const assign = (id, value) => { const input = document.getElementById(id); if (input && value != null) input.value = value; };
-      assign('q-basic', quote?.basic || 0); assign('q-disc', quote?.discount || 0); assign('q-gst', quote?.gst ?? 18);
-      if (typeof window.calcQuoteTotal === 'function') window.calcQuoteTotal();
-    }
-    const pricing = main?.querySelector('article:last-child');
-    if (pricing && !document.getElementById('quote-editor-status-v3')) {
-      const block = document.createElement('div');
-      block.innerHTML = `<label class="block font-caption text-caption-sm mb-gutter-xs" for="quote-editor-status-v3">Quotation Status</label><select id="quote-editor-status-v3" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"><option>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select><label class="block font-caption text-caption-sm mt-gutter-md mb-gutter-xs" for="quote-editor-remarks-v3">Follow-up remarks</label><textarea id="quote-editor-remarks-v3" rows="2" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md"></textarea>`;
-      pricing.querySelector('h2')?.after(block);
-      document.getElementById('quote-editor-status-v3').value = quote?.status || 'Draft';
-      document.getElementById('quote-editor-remarks-v3').value = quote?.followUpRemarks || '';
-    }
-    const save = [...(main?.querySelectorAll('button') || [])].find(button => button.textContent.includes('Save Quotation'));
-    if (save && (quote || lead)) {
-      save.onclick = null;
-      save.addEventListener('click', event => {
-      event.preventDefault();
-      const basic = Number(document.getElementById('q-basic').value) || 0;
-      const discount = Number(document.getElementById('q-disc').value) || 0;
-      const gst = Number(document.getElementById('q-gst').value) || 0;
-      const net = Math.max(0, basic - discount);
-      const final = Math.round(net * (1 + gst / 100));
-      const fields = [...main.querySelectorAll('article input[type="text"]')].map(input => input.value);
-      const terms = main.querySelector('textarea')?.value || '';
-      const currentLeadId = quote?.leadId || lead?.id || '';
-      const priorVersions = Store.list('quotations', item => currentLeadId ? item.leadId === currentLeadId : false);
-      const { id, createdAt, updatedAt, createdBy, ...versionData } = quote || {};
-      const customerName = quote?.customer || leadCustomer?.name || lead?.name || fields[0] || '';
-      const customer = quote?.customerId ? Store.get('customers', quote.customerId) : lead?.customerId ? Store.get('customers', lead.customerId) : null;
-      const quoteData = {
-        ...versionData,
-        leadId: currentLeadId, customerId: quote?.customerId || lead?.customerId || '',
-        customer: customer?.name || customerName, site: quote?.site || lead?.siteAddress || lead?.site || fields[1],
-        liftType: quote?.liftType || lead?.liftType || fields[2],
-        capacity: quote?.capacity || lead?.capacity || '', stops: quote?.stops || lead?.stops || 0,
-        doors: quote?.doors || lead?.doors || '',
-        version: quote?.version || `v${priorVersions.length + 1}`,
-        basic, discount, gst, final,
-        status: document.getElementById('quote-editor-status-v3').value,
-        followUpRemarks: document.getElementById('quote-editor-remarks-v3').value,
-        technicalSpecs: fields, terms
+    const content = document.getElementById('quotation-editor-content');
+    if (!content || (quoteId && !quote)) return;
+    const template = Store.get('settings', 'settings')?.quotationTemplate || {};
+    const current = quote || {
+      customer: leadCustomer?.name || lead?.name || '', customerId: lead?.customerId || '', site: lead?.siteAddress || lead?.site || '',
+      liftType: lead?.liftType || 'Passenger MRL', capacity: lead?.capacity || '8 Pax', floors: lead?.stops ? `G+${Number(lead.stops) - 1}` : 'G+4',
+      stops: lead?.stops || 5, doors: lead?.doors || '', spec: {}, design: {}, features: {}, options: template.options || [],
+      pricing: { package: 'Standard', basePrice: 0, qty: 1, optionsTotal: 0, discount: 0, gstPct: 18 },
+      terms: { payment: template.paymentTerms || [], validityDays: 30, deliveryWeeks: 15, freeMaintMonths: 12, notes: template.notes || [] }, status: 'Draft'
+    };
+    const price = current.pricing || { basePrice: current.basic || 0, qty: current.quantity || 1, discount: current.discount || 0, gstPct: current.gst ?? 18 };
+    const heading = document.getElementById('quotation-editor-title');
+    const quoteNumber = current.refNo || 'Assigned on save';
+    const revision = (current.revisions || []).length;
+    if (heading) heading.textContent = quote ? `${quoteNumber} · ${current.status === 'Sent' ? `Revision R${revision + 1}` : revision ? `Revision R${revision}` : current.version || 'Original'}` : 'New Lift Quotation';
+    const specMarkup = Object.entries(QUOTE_SPEC_FIELDS).map(([key, label]) => quoteFieldMarkup(`spec.${key}`, label, current.spec?.[key] ?? '', ['units','stops','openings','weightKg'].includes(key) ? 'number' : 'text')).join('');
+    const designMarkup = Object.entries(QUOTE_DESIGN_FIELDS).map(([key, label]) => quoteFieldMarkup(`design.${key}`, label, current.design?.[key] ?? '', 'text')).join('');
+    const options = (current.options?.length ? current.options : template.options || []).map((item, index) => `<div class="grid grid-cols-[1fr_150px_auto] items-center gap-gutter-md rounded border border-border p-gutter-md"><span class="font-body text-body-md">${escapeHtml(item.name)}</span><label class="font-caption text-caption-sm">Price<input data-option-price="${index}" type="number" min="0" value="${Number(item.price || 0)}" class="mt-gutter-xs w-full rounded border border-border px-gutter-md py-gutter-sm"></label><label class="flex items-center gap-gutter-sm font-caption text-caption-sm"><input type="checkbox" data-option-index="${index}" ${item.selected ? 'checked' : ''} class="rounded border-border text-primary">Include</label></div>`).join('');
+    const paymentRows = (current.terms?.payment || template.paymentTerms || []).map((item, index) => `<div class="grid grid-cols-[130px_1fr] gap-gutter-md">${quoteFieldMarkup(`terms.payment.${index}.percent`, 'Payment %', item.percent, 'number')}${quoteFieldMarkup(`terms.payment.${index}.description`, 'Milestone', item.description)}</div>`).join('');
+    const today = new Date(); const valid = current.validUntil || new Date(today.getTime() + 30 * 86400000).toISOString().slice(0, 10);
+    const quoteNo = current.refNo || `VTS/NI/${today.getFullYear()}/Q${String((Number(Store.get('settings', 'settings')?.counters?.QT) || 0) + 1).padStart(4, '0')}`;
+    content.innerHTML = `
+      <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-lg"><div class="flex flex-wrap items-center justify-between gap-gutter-md"><div><h2 class="font-body text-body-md font-semibold">Customer and quotation</h2><p class="font-caption text-caption-sm text-on-surface-muted">${escapeHtml(quoteNo)} · Valid until ${escapeHtml(valid)}</p></div><select id="qe-status" class="rounded border border-border px-gutter-md py-gutter-sm"><option>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select></div><div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">${quoteFieldMarkup('customer','Customer',current.customer)}${quoteFieldMarkup('site','Site / location',current.site)}<label class="block font-caption text-caption-sm">Lift type<select id="qe-lift-type" data-quote-path="liftType" class="w-full rounded border border-border px-gutter-md py-gutter-sm">${['Passenger MRL','Hospital','Goods','Home'].map(type => `<option ${String(current.liftType).toLowerCase().includes(type.toLowerCase().split(' ')[0]) ? 'selected' : ''}>${type}</option>`).join('')}</select></label>${quoteFieldMarkup('capacity','Passenger capacity',current.capacity)}${quoteFieldMarkup('floors','Floor designation',current.spec?.floorDesignation || current.floors)}${quoteFieldMarkup('doors','Door configuration',current.doors || current.design?.doorOperation)}${quoteFieldMarkup('pricing.qty','Quantity',price.qty || 1,'number')}</div><label class="block font-caption text-caption-sm">Lift preset<select id="qe-preset" class="mt-gutter-xs w-full md:w-96 rounded border border-border px-gutter-md py-gutter-sm"><option value="">Choose preset to auto-fill</option><option>Passenger MRL</option><option>Hospital</option><option>Goods</option><option>Home</option></select></label></section>
+      <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-md"><div><h2 class="font-body text-body-md font-semibold">Specification</h2><p class="font-caption text-caption-sm text-on-surface-muted">Technical and site dimensions from the specification sheet.</p></div><div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">${specMarkup}</div></section>
+      <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-md"><div><h2 class="font-body text-body-md font-semibold">Design and Doors</h2><p class="font-caption text-caption-sm text-on-surface-muted">Cabin, operating panel, display and door finishes.</p></div><div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">${designMarkup}</div></section>
+      <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-lg"><h2 class="font-body text-body-md font-semibold">Features</h2><div><h3 class="font-caption text-caption-sm mb-gutter-sm">Safety features</h3><div id="qe-safety" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm"></div></div><div><h3 class="font-caption text-caption-sm mb-gutter-sm">Standard features</h3><div id="qe-standard" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm"></div></div><div class="space-y-gutter-sm"><h3 class="font-caption text-caption-sm">Optional features</h3>${options}</div></section>
+      <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-lg"><h2 class="font-body text-body-md font-semibold">Pricing and Terms</h2><div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md"><label class="block font-caption text-caption-sm">Package<select id="q-package" class="mt-gutter-xs w-full rounded border border-border px-gutter-md py-gutter-sm"><option>Standard</option><option>Classic</option><option>Premium</option></select></label>${quoteFieldMarkup('pricing.basePrice','Base price per unit (₹)',price.basePrice || 0,'number')}${quoteFieldMarkup('pricing.discount','Discount (₹)',price.discount || 0,'number')}${quoteFieldMarkup('pricing.gstPct','GST (%)',price.gstPct ?? 18,'number')}${quoteFieldMarkup('terms.validityDays','Validity (days)',current.terms?.validityDays ?? 30,'number')}${quoteFieldMarkup('terms.deliveryWeeks','Delivery (weeks)',current.terms?.deliveryWeeks ?? 15,'number')}${quoteFieldMarkup('terms.freeMaintMonths','Free maintenance (months)',current.terms?.freeMaintMonths ?? 12,'number')}</div><div class="space-y-gutter-md"><h3 class="font-caption text-caption-sm">Payment milestones</h3>${paymentRows}</div>${quoteFieldMarkup('terms.notesText','Additional conditions (one per line)',(current.terms?.notes || []).join('\n'),'textarea')}${quoteFieldMarkup('followUpRemarks','Internal follow-up remarks',current.followUpRemarks || '','textarea')}</section>
+      <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-md"><h2 class="font-body text-body-md font-semibold">Preview</h2><p id="q-preview-summary" class="font-caption text-caption-sm text-on-surface-muted"></p><div class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md"><div><p class="font-caption text-caption-sm text-on-surface-muted">Base total</p><strong id="q-preview-base"></strong></div><div><p class="font-caption text-caption-sm text-on-surface-muted">Options</p><strong id="q-preview-options"></strong></div><div><p class="font-caption text-caption-sm text-on-surface-muted">Net before GST</p><strong id="q-preview-net"></strong></div><div><p class="font-caption text-caption-sm text-on-surface-muted">Final with GST</p><strong id="q-preview-final" class="text-primary"></strong></div></div><p class="rounded bg-surface-subtle p-gutter-md font-caption text-caption-sm">Amount in words: <strong id="q-preview-words"></strong></p><a id="qe-print-link" class="inline-flex text-primary underline" href="#">Open print preview</a></section>`;
+    const status = document.getElementById('qe-status'); status.value = current.status || 'Draft';
+    document.getElementById('q-package').value = price.package || 'Standard';
+    const featureDefaults = template.safety || [];
+    const standardDefaults = template.standard || [];
+    renderQuoteChecklists(document.getElementById('qe-safety'), current, 'safety', featureDefaults);
+    renderQuoteChecklists(document.getElementById('qe-standard'), current, 'standard', standardDefaults);
+    document.getElementById('qe-print-link').href = quote ? `quotation_print_v2.html?id=${encodeURIComponent(quote.id)}` : '#';
+    const mergePreset = (liftType, floors) => {
+      const floorMatch = String(floors || 'G+4').match(/\d+/g) || ['4'];
+      const stops = Math.max(1, Number(floorMatch.at(-1)) + 1);
+      const preset = {
+        'Passenger MRL': { passengerCapacity: '8 persons', weightKg: 544, motorType: 'Gearless Machine' },
+        Hospital: { passengerCapacity: '13 persons', weightKg: 884, motorType: 'Gearless Machine' },
+        Goods: { passengerCapacity: '1000 kg', weightKg: 1000, motorType: 'Geared / Gearless as specified' },
+        Home: { passengerCapacity: '4 persons', weightKg: 272, motorType: 'Gearless Machine' }
+      }[liftType] || {};
+      const defaultSpec = {
+        units: 1, machinePosition: 'Machine Room Less', motorCapacityKw: '4.9 kW / 6.568 HP',
+        driveControl: 'Arkel Monoblock, cloud support compatible with regenerative drive', speedMps: '1.0 m/s',
+        accessibility: 'One Side', operation: 'Full Collective Simplex Serial Communication', makeRoping: 'USHA Martine / 2:1',
+        minimumFloorToFloorMm: '2600 mm', overheadMm: '4500 mm', pitDepthMm: '1500 mm', shaftWalls: 'RCC / Brick',
+        shaftAvailable: 'Brick', shaftWidthMm: '1250 mm', shaftDepthMm: '1250 mm', travelM: '17.5 m', ...preset
       };
-      const revised = quote ? Store.update('quotations', quote.id, quoteData) : Store.create('quotations', quoteData);
-      if (currentLeadId) {
-        const currentLead = Store.get('leads', currentLeadId);
-        Store.update('leads', currentLeadId, { quotationId: revised.id, status: ['Converted', 'Lost'].includes(currentLead?.status) ? currentLead.status : 'Negotiation' });
+      const defaultDesign = {
+        cabinSize: '840 × 1150 × 2140 mm', cabinFinish: 'Stainless steel', rearPanels: 'SS Hairline & Mirror',
+        sidePanels: 'SS Hairline', flooring: '18 mm recess for granite supplied and fixed by customer',
+        falseCeiling: 'SS Hairline', illumination: 'LED lighting', ventilation: 'Blower',
+        carOperatingPanel: 'Stainless steel push-button panel', landingOperatingPanel: 'Stainless steel call panel',
+        display: 'Dot-matrix car and landing displays', doorOperation: 'Automatic telescopic left opening',
+        doorClearWidthMm: '700 mm', doorClearHeightMm: '2000 mm', doorFinish: 'SS Hairline', doorStyle: 'Glass door with frame'
+      };
+      const set = (selector, value) => { const node = content.querySelector(selector); if (node && value != null) node.value = value; };
+      set('[data-quote-path="spec.floors"]', floors || 'G+4'); set('[data-quote-path="spec.floorDesignation"]', floors || 'G+4');
+      set('[data-quote-path="spec.stops"]', stops); set('[data-quote-path="spec.openings"]', stops);
+      Object.entries(defaultSpec).forEach(([key, value]) => set(`[data-quote-path="spec.${key}"]`, value));
+      Object.entries(defaultDesign).forEach(([key, value]) => set(`[data-quote-path="design.${key}"]`, value));
+      set('[data-quote-path="capacity"]', preset.passengerCapacity || '8 persons');
+      const doors = content.querySelector('[data-quote-path="doors"]'); if (doors) doors.value = 'Automatic telescopic left opening';
+      set('[data-quote-path="liftType"]', liftType); updateQuotePreview();
+    };
+    content.querySelector('#qe-preset').addEventListener('change', event => mergePreset(event.target.value, content.querySelector('[data-quote-path="floors"]')?.value));
+    content.querySelector('[data-quote-path="floors"]').addEventListener('input', event => {
+      const floorDigits = String(event.target.value).match(/\d+/g) || ['4'];
+      const stops = Math.max(1, Number(floorDigits.at(-1)) + 1);
+      const floor = content.querySelector('[data-quote-path="spec.floorDesignation"]'); if (floor) floor.value = event.target.value;
+      ['spec.floors', 'spec.stops', 'spec.openings'].forEach((path, index) => {
+        const field = content.querySelector(`[data-quote-path="${path}"]`); if (field) field.value = index ? stops : event.target.value;
+      });
+    });
+    content.querySelector('[data-quote-path="capacity"]').addEventListener('input', event => {
+      const persons = Number(String(event.target.value).match(/\d+/)?.[0]);
+      if (!persons || /kg/i.test(event.target.value)) return;
+      const passenger = content.querySelector('[data-quote-path="spec.passengerCapacity"]');
+      const weight = content.querySelector('[data-quote-path="spec.weightKg"]');
+      if (passenger) passenger.value = `${persons} persons`;
+      if (weight) weight.value = persons * 68;
+    });
+    content.querySelector('[data-quote-path="pricing.qty"]').addEventListener('input', event => {
+      const units = content.querySelector('[data-quote-path="spec.units"]');
+      if (units) units.value = Math.max(1, Number(event.target.value) || 1);
+    });
+    content.addEventListener('input', updateQuotePreview); content.addEventListener('change', updateQuotePreview);
+    const save = document.getElementById('qe-save');
+    save.addEventListener('click', () => {
+      if (!Auth.can('quotations', quote ? 'edit' : 'create')) return;
+      const values = {};
+      content.querySelectorAll('[data-quote-path]').forEach(input => {
+        const parts = input.dataset.quotePath.split('.'); let cursor = values;
+        parts.forEach((part, index) => {
+          if (index === parts.length - 1) {
+            const parsed = input.type === 'number' ? Number(input.value || 0) : input.value.trim();
+            if (parts[0] === 'terms' && parts[1] === 'payment') {
+              cursor[part] = parsed;
+            } else cursor[part] = parsed;
+          } else {
+            const nextIsIndex = /^\d+$/.test(parts[index + 1]);
+            cursor[part] ||= nextIsIndex ? [] : {};
+            cursor = cursor[part];
+          }
+        });
+      });
+      const spec = { ...(quote?.spec || {}), ...(values.spec || {}) };
+      const design = { ...(quote?.design || {}), ...(values.design || {}) };
+      const optionsSaved = [...content.querySelectorAll('[data-option-price]')].map(input => {
+        const index = Number(input.dataset.optionPrice); const item = current.options?.[index] || template.options[index];
+        return { name: item.name, price: Math.max(0, Number(input.value) || 0), selected: !!content.querySelector(`[data-option-index="${index}"]`)?.checked };
+      });
+      const featureGroups = {};
+      ['safety','standard'].forEach(group => {
+        const source = current.features?.[group] || (group === 'safety' ? featureDefaults : standardDefaults).map(name => ({ name, selected: true }));
+        featureGroups[group] = source.map((item, index) => ({ ...item, selected: !!content.querySelector(`[data-feature-group="${group}"][data-feature-index="${index}"]`)?.checked }));
+      });
+      const qty = Math.max(1, Number(values.pricing?.qty || price.qty || 1));
+      const basePrice = Math.max(0, Number(values.pricing?.basePrice ?? price.basePrice) || 0);
+      const discount = Math.max(0, Number(values.pricing?.discount ?? price.discount) || 0);
+      const gstPct = Math.max(0, Number(values.pricing?.gstPct ?? price.gstPct ?? 18) || 0);
+      const optionsTotal = optionsSaved.filter(item => item.selected).reduce((sum, item) => sum + item.price, 0);
+      const net = Math.max(0, basePrice * qty + optionsTotal - discount); const final = Math.round(net * (1 + gstPct / 100));
+      const termsInput = content.querySelector('[data-quote-path="terms.notesText"]');
+      const paymentValues = values.terms?.payment;
+      const payment = Array.isArray(paymentValues) ? paymentValues.map(item => ({ percent: Number(item.percent || 0), description: item.description || '' })) : current.terms?.payment || [];
+      const terms = { ...(quote?.terms || {}), ...(values.terms || {}), payment, notes: (termsInput?.value || '').split('\n').map(line => line.trim()).filter(Boolean) };
+      delete terms.notesText;
+      const allocatedId = quote?.id || Store.nextId('QT');
+      const refNo = current.refNo || `VTS/NI/${new Date().getFullYear()}/Q${String(allocatedId.match(/QT-(\d+)/)?.[1] || '0001').padStart(4, '0')}`;
+      const id = allocatedId;
+      const snapshot = quote ? JSON.parse(JSON.stringify(quote)) : null;
+      const revisions = [...(quote?.revisions || [])];
+      if (quote?.status === 'Sent') revisions.push({ revision: revisions.length + 1, savedAt: new Date().toISOString(), snapshot });
+      const customerName = values.customer || current.customer || leadCustomer?.name || lead?.name || '';
+      const customer = Store.get('customers', current.customerId || lead?.customerId || '');
+      const quoteData = {
+        ...current, ...values, id, refNo, validUntil: current.validUntil || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+        leadId: current.leadId || lead?.id || '', customerId: current.customerId || lead?.customerId || '', customer: customer?.name || customerName,
+        site: values.site || current.site || '', liftType: values.liftType || current.liftType || 'Passenger MRL',
+        capacity: values.capacity || current.capacity || spec.passengerCapacity || '', floors: spec.floorDesignation || spec.floors || current.floors || '',
+        stops: Number(spec.stops || current.stops || 0), doors: values.doors || design.doorOperation || current.doors || '', quantity: qty,
+        spec, design, features: featureGroups, options: optionsSaved,
+        pricing: { package: document.getElementById('q-package').value, basePrice, qty, optionsTotal, discount, gstPct, net, final, inWords: amountInWordsIndian(final) },
+        basic: basePrice, discount, gst: gstPct, final, status: status.value,
+        followUpRemarks: values.followUpRemarks || '', terms, revisions,
+        version: quote?.version || 'v1'
+      };
+      const saved = quote ? Store.update('quotations', quote.id, quoteData) : Store.create('quotations', quoteData);
+      if (quoteData.leadId) {
+        const linkedLead = Store.get('leads', quoteData.leadId);
+        Store.update('leads', quoteData.leadId, { quotationId: saved.id, status: ['Converted', 'Lost'].includes(linkedLead?.status) ? linkedLead.status : 'Negotiation' });
       }
       location.href = 'quotations_v2.html';
+    });
+    updateQuotePreview();
+  }
+
+  function initializeQuotationTemplateSettings() {
+    const editor = document.getElementById('quotation-template-json');
+    if (!editor) return;
+    const settings = Store.get('settings', 'settings') || {};
+    editor.value = JSON.stringify(settings.quotationTemplate || {}, null, 2);
+    const allowed = Auth.can('settings', 'edit');
+    editor.readOnly = !allowed;
+    const button = document.getElementById('quotation-template-save');
+    if (button) {
+      button.hidden = !allowed;
+      button.addEventListener('click', () => {
+        const message = document.getElementById('quotation-template-message');
+        if (!Auth.can('settings', 'edit')) return;
+        try {
+          const quotationTemplate = JSON.parse(editor.value);
+          if (!quotationTemplate || typeof quotationTemplate !== 'object' || Array.isArray(quotationTemplate)) throw new Error('Template must be a JSON object.');
+          Store.update('settings', 'settings', { quotationTemplate });
+          message.textContent = 'Quotation template saved.';
+          message.className = 'font-caption text-caption-sm text-status-success-text';
+        } catch (error) {
+          message.textContent = error instanceof SyntaxError ? 'Template JSON is invalid. Check the brackets and commas.' : error.message;
+          message.className = 'font-caption text-caption-sm text-status-danger-text';
+        }
       });
     }
+  }
+
+  function initializeQuotationPrint() {
+    if (!location.pathname.includes('quotation_print_v2')) return;
+    if (getPageParam('embedded') === '1') document.body.classList.add('embedded-print-preview');
+    const quote = Store.get('quotations', getPageParam('id'));
+    const root = document.getElementById('quotation-print-content');
+    if (!root || !quote) { if (root) root.textContent = 'Quotation not found.'; return; }
+    const template = Store.get('settings', 'settings')?.quotationTemplate || {};
+    const spec = quote.spec || {}; const design = quote.design || {}; const pricing = quote.pricing || {};
+    const company = template.company || {};
+    const bank = template.bank || {};
+    const money = value => `₹ ${Number(value || 0).toLocaleString('en-IN')}`;
+    const dateLabel = value => value ? new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+    const empty = value => value == null || String(value).trim() === '';
+    const labelFor = (key, labels) => labels[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, letter => letter.toUpperCase());
+    const specEntries = Object.entries(spec).filter(([key, value]) => key !== 'floorDesignation' && !empty(value));
+    const designEntries = Object.entries(design).filter(([, value]) => !empty(value));
+    const fourColumnRows = (entries, labels) => {
+      const rows = [];
+      for (let index = 0; index < entries.length; index += 2) {
+        const left = entries[index]; const right = entries[index + 1];
+        rows.push(`<tr class="print-row"><th>${escapeHtml(labelFor(left[0], labels))}</th><td>${escapeHtml(left[1])}</td><th>${right ? escapeHtml(labelFor(right[0], labels)) : ''}</th><td>${right ? escapeHtml(right[1]) : ''}</td></tr>`);
+      }
+      return `<table class="spec-table"><tbody>${rows.join('')}</tbody></table>`;
+    };
+    const basicTable = rows => `<table class="compact-table"><tbody>${rows.filter(([, value]) => !empty(value)).map(([label, value]) => `<tr class="print-row"><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join('')}</tbody></table>`;
+    const featureList = values => {
+      const selected = (values || []).filter(item => item.selected !== false).map(item => item.name || item);
+      return selected.length ? `<ul class="feature-grid">${selected.map(item => `<li class="print-row"><span class="feature-check">✓</span>${escapeHtml(item)}</li>`).join('')}</ul>` : '<p class="muted">No selected features.</p>';
+    };
+    const pageShell = (pageNumber, body) => `<section class="print-page"><table class="page-table"><thead><tr><th><header class="lh"><img class="lh-logo" src="${escapeHtml(company.logoPath || '../assets/logo.jpg')}" alt="VTS Elevators"><div class="lh-co"><b class="lh-name">${escapeHtml(company.name || 'Vertistepz Parkon Pvt. Ltd.')}</b><span class="lh-sub">${escapeHtml(company.brand || 'VTS Elevators')}</span><p>${escapeHtml(company.address || 'F-7, Shivdarshan Apartment-2, Telephone Nagar, Umred Road, Dighori, Nagpur - 440024')}</p><p><span class="nw">${escapeHtml(company.phone || '+91 75587 70781')}</span> | ${escapeHtml(company.email || 'info@vertistepz.com')}</p><p>${escapeHtml(company.website || 'www.vertistepz.com')}${company.gstin ? ` | GSTIN: ${escapeHtml(company.gstin)}` : ''}</p></div></header><section class="doc-head"><h1>QUOTATION</h1><dl><div><dt>Ref No</dt><dd>${escapeHtml(quote.refNo || quote.id)}</dd></div><div><dt>Date</dt><dd>${escapeHtml(dateLabel(quote.createdAt?.slice(0, 10)))}</dd></div><div><dt>Valid until</dt><dd>${escapeHtml(dateLabel(quote.validUntil))}</dd></div></dl></section></th></tr></thead><tfoot><tr><td class="page-footer"><div class="page-footer-row"><span>${escapeHtml(company.brand || 'VTS Elevators')} · ${escapeHtml(company.website || 'www.vertistepz.com')}</span><span>Page ${pageNumber} of 3</span></div></td></tr></tfoot><tbody><tr><td class="page-body-cell">${body}</td></tr></tbody></table></section>`;
+    const customer = Store.get('customers', quote.customerId) || {};
+    const customerAddress = quote.customerAddress || customer.address || customer.siteAddress || quote.siteAddress || quote.site || '';
+    const customerMobile = quote.customerMobile || customer.mobile || customer.phone || '';
+    const kindAttn = quote.kindAttn || quote.attention || quote.contactPerson || customer.contactPerson || '';
+    const persons = quote.spec?.passengerCapacity || quote.capacity || '';
+    const qty = Math.max(1, Number(pricing.qty ?? quote.quantity ?? 1));
+    const letter = [
+      `Thank you for the opportunity to submit our proposal for supply and installation of the ${quote.liftType || 'elevator'} at your project.`,
+      'This quotation presents the proposed technical specifications, design and commercial terms for your review.',
+      'We look forward to your valued order and assure you of our best attention and service.'
+    ];
+    const subject = `Supply & Installation of ${quote.liftType || 'Elevator'}${quote.site ? ` at ${quote.site}` : ''}`;
+    const projectCapacity = persons ? `${persons}${/person/i.test(String(persons)) ? '' : ' persons'}` : '';
+    const projectSummary = [quote.liftType || 'Elevator', projectCapacity, `${qty} unit(s)`].filter(Boolean).join(' · ');
+    const selectedOptions = (quote.options || []).filter(item => item.selected);
+    const optionsMarkup = selectedOptions.length
+      ? `<table class="compact-table"><thead><tr><th>Optional feature</th><th style="width:35%;text-align:right">Amount</th></tr></thead><tbody>${selectedOptions.map(item => `<tr class="print-row"><td>${escapeHtml(item.name)}</td><td style="text-align:right">${escapeHtml(money(item.price))}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted">No optional features selected.</p>';
+    const basePrice = Number(pricing.basePrice ?? quote.basic ?? 0) || 0;
+    const optionsTotal = selectedOptions.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const discount = Number(pricing.discount ?? quote.discount ?? 0) || 0;
+    const net = Number(pricing.net ?? Math.max(0, basePrice * qty + optionsTotal - discount));
+    const gstPct = Number(pricing.gstPct ?? quote.gst ?? 18);
+    const final = Number(pricing.final ?? quote.final ?? Math.round(net * (1 + gstPct / 100)));
+    const gstAmount = Math.max(0, final - net);
+    const paymentTerms = quote.terms?.payment?.length ? quote.terms.payment : (template.paymentTerms || []);
+    const paymentRows = paymentTerms.map(item => [`${Number(item.percent || 0)}%`, item.description || '']);
+    const bankRows = [['Beneficiary', bank.beneficiary], ['Bank', bank.bankName], ['Account No.', bank.accountNumber], ['Branch', bank.branch], ['IFSC', bank.ifsc]];
+    const bankMarkup = `<table class="compact-table"><tbody>${bankRows.filter(([, value]) => !empty(value)).map(([label, value]) => `<tr class="print-row"><th class="bank-label">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join('')}</tbody></table>`;
+    const paymentMarkup = `<table class="compact-table"><thead><tr><th style="width:20%">%</th><th>Payment milestone</th></tr></thead><tbody>${paymentRows.map(([percent, description]) => `<tr class="print-row"><td>${escapeHtml(percent)}</td><td>${escapeHtml(description)}</td></tr>`).join('')}</tbody></table>`;
+    const civil = template.civilScope || [];
+    const electrical = template.electricalScope || [];
+    const scopeList = values => `<ul>${values.map(item => `<li class="print-row">${escapeHtml(item)}</li>`).join('')}</ul>`;
+    const conditions = quote.terms?.notes?.length ? quote.terms.notes : (template.notes || []);
+    const clauseRows = [template.taxesClause, template.deliveryClause, template.freeMaintenanceClause].filter(Boolean);
+    const page1 = `<section class="parties"><div><h4>To</h4><b>${escapeHtml(quote.customer || customer.name || '')}</b>${customerAddress ? `<p>${escapeHtml(customerAddress)}</p>` : ''}${customerMobile ? `<p>${escapeHtml(customerMobile)}</p>` : ''}${kindAttn ? `<p>Kind Attn.: ${escapeHtml(kindAttn)}</p>` : ''}</div><div><h4>Project</h4><p><b>Site:</b> ${escapeHtml(quote.site || '')}</p><p>${escapeHtml(projectSummary)}</p></div></section><p class="subject"><b>Subject:</b> Supply &amp; Installation of ${escapeHtml(quote.liftType || 'Elevator')}${quote.site ? ` at ${escapeHtml(quote.site)}` : ''}</p><div class="letter-lines">${letter.map(line => `<p>${escapeHtml(line)}</p>`).join('')}</div><section class="print-section"><h2 class="section-title">1. Specification</h2>${fourColumnRows(specEntries, QUOTE_SPEC_FIELDS)}</section><section class="print-section"><h2 class="section-title">2. Design and Doors</h2>${fourColumnRows(designEntries, QUOTE_DESIGN_FIELDS)}</section>`;
+    const page2 = `<section class="print-section"><h2 class="section-title">3. Included Features</h2><h3 class="sub-title">Safety features</h3>${featureList(quote.features?.safety)}<h3 class="sub-title">Standard features</h3>${featureList(quote.features?.standard)}</section><section class="print-section"><h2 class="section-title">4. Optional Features</h2>${optionsMarkup}</section><section class="print-section"><h2 class="section-title">5. Work Scope</h2><div class="scope-columns"><div class="scope-box"><h3>Civil scope</h3>${scopeList(civil)}</div><div class="scope-box"><h3>Electrical scope</h3>${scopeList(electrical)}</div></div></section>`;
+    const page3 = `<section class="print-section"><h2 class="section-title">6. Price Schedule</h2><table class="price-table"><thead><tr><th>Particulars</th><th>Amount (₹)</th></tr></thead><tbody><tr class="print-row"><td>${escapeHtml(pricing.package || 'Standard')} package (${qty} unit${qty === 1 ? '' : 's'})</td><td>${escapeHtml(money(basePrice * qty))}</td></tr><tr class="print-row"><td>Selected optional features</td><td>${escapeHtml(money(optionsTotal))}</td></tr><tr class="print-row"><td>Discount</td><td>− ${escapeHtml(money(discount))}</td></tr><tr class="print-row"><td>Net amount</td><td>${escapeHtml(money(net))}</td></tr><tr class="print-row"><td>GST (${gstPct}%)</td><td>${escapeHtml(money(gstAmount))}</td></tr><tr class="print-row grand-total"><td>Total quotation value</td><td>${escapeHtml(money(final))}</td></tr></tbody></table><p class="amount-words"><strong>Amount in words:</strong> ${escapeHtml(pricing.inWords || amountInWordsIndian(final))}</p></section><section class="print-section"><h2 class="section-title">7. Payment and Bank Details</h2><div class="terms-columns"><div><h3 class="sub-title">Payment terms</h3>${paymentMarkup}</div><div><h3 class="sub-title">Bank details</h3>${bankMarkup}</div></div></section><section class="print-section"><h2 class="section-title">8. Commercial Conditions</h2><p class="condition-copy"><strong>Validity:</strong> ${Number(quote.terms?.validityDays ?? 30)} days. <strong>Delivery:</strong> ${Number(quote.terms?.deliveryWeeks ?? 15)} weeks. <strong>Free maintenance:</strong> ${Number(quote.terms?.freeMaintMonths ?? 12)} months.</p>${clauseRows.map(line => `<p class="condition-copy">${escapeHtml(line)}</p>`).join('')}<ol class="conditions">${conditions.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ol></section><section class="signature-row"><div class="signature-box"><span>For ${escapeHtml(quote.customer || customer.name || 'Customer')}</span><strong>Customer signature</strong><small>Name and date</small></div><div class="signature-box"><span>For ${escapeHtml(company.name || 'Vertistepz Parkon Pvt. Ltd.')}</span><strong>Authorized signatory</strong><small>Name and date</small></div></section>`;
+    root.innerHTML = [pageShell(1, page1), pageShell(2, page2), pageShell(3, page3)].join('');
+    const printButton = document.getElementById('quotation-print-button');
+    if (printButton) printButton.disabled = false;
+    document.title = `${quote.refNo || quote.id} - ${quote.customer || 'Quotation'}`;
+    if (getPageParam('print') === '1') window.setTimeout(() => window.print(), 700);
   }
 
   const MILESTONE_SECTIONS = {
@@ -1203,12 +1513,30 @@
     document.getElementById('project-title').textContent = `${current.id} · ${current.name || current.customer || 'Installation Project'}`;
     document.getElementById('project-subtitle').textContent = `${current.customer || ''} · ${current.site || ''}`;
     renderProjectOverview(current);
-    const projectContractorSelect = document.getElementById('project-contractor-select');
-    if (projectContractorSelect) {
-      const selectedContractor = projectContractorSelect.value;
-      const contractors = Store.list('contractors').slice().sort((a, b) => a.name.localeCompare(b.name));
-      projectContractorSelect.replaceChildren(new Option('Choose contractor...', ''), ...contractors.map(item => new Option(item.name, item.id)));
-      if (contractors.some(item => item.id === selectedContractor)) projectContractorSelect.value = selectedContractor;
+    const projectContractorSearch = document.getElementById('project-contractor-search');
+    if (projectContractorSearch) {
+      const selectedContractor = projectContractorSearch.value;
+      const assignedIds = new Set((current.contractors || []).map(item => typeof item === 'string' ? item : item?.id).filter(Boolean));
+      if (current.contractorId) assignedIds.add(current.contractorId);
+      const assignedNames = new Set((current.contractors || []).map(item => typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name).filter(Boolean).map(name => name.toLowerCase()));
+      if (current.contractorName) assignedNames.add(current.contractorName.toLowerCase());
+      const contractors = Store.list('contractors').filter(item => !assignedIds.has(item.id) && !assignedNames.has(item.name.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
+      document.getElementById('project-contractor-options').replaceChildren(...contractors.map(item => new Option(item.name)));
+      if (contractors.some(item => item.name === selectedContractor)) projectContractorSearch.value = selectedContractor;
+    }
+    const assignedContractorsList = document.getElementById('project-assigned-contractors');
+    if (assignedContractorsList) {
+      const assigned = (current.contractors || []).map(item => {
+        const record = typeof item === 'string' ? Store.get('contractors', item) : Store.get('contractors', item?.id);
+        return typeof item === 'string'
+          ? { id: item, name: record?.name || item, category: record?.category || '', mobile: record?.mobile || '' }
+          : { id: item?.id || '', name: item?.name || record?.name || 'Contractor', category: item?.category || record?.category || '', mobile: record?.mobile || item?.mobile || '' };
+      });
+      const primaryName = current.contractorName || Store.get('contractors', current.contractorId)?.name;
+      if (primaryName && !assigned.some(item => item.name === primaryName)) assigned.unshift({ id: current.contractorId || '', name: primaryName, primary: true });
+      assignedContractorsList.innerHTML = assigned.length ? assigned.map(item => `<div class="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3"><div class="min-w-0"><div class="flex items-center gap-2 font-semibold"><span class="text-emerald-500">●</span><span class="truncate">${escapeHtml(item.name)}</span></div><p class="ml-4 mt-1 text-sm text-on-surface-muted">${escapeHtml([item.category, item.mobile].filter(Boolean).join(' · ') || 'Contractor')}</p></div><button type="button" data-remove-project-contractor="${escapeHtml(item.id)}" data-contractor-name="${escapeHtml(item.name)}" class="rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100" aria-label="Remove ${escapeHtml(item.name)}">Remove</button></div>`).join('') : '<p class="rounded-2xl border border-dashed border-border bg-white px-4 py-5 text-sm text-on-surface-muted">No contractors assigned to this project yet.</p>';
+      const count = document.getElementById('project-assigned-count');
+      if (count) count.textContent = `${assigned.length} assigned`;
     }
     const reportContractorSelect = document.querySelector('#daily-report-form [name="contractorId"]');
     if (reportContractorSelect) {
@@ -1236,17 +1564,38 @@
       document.querySelectorAll('.project-tab').forEach(tab => tab.setAttribute('aria-selected', String(tab === button)));
       document.querySelectorAll('.project-panel').forEach(panel => panel.classList.toggle('hidden', panel.id !== `panel-${button.dataset.tab}`));
     }));
-    const projectContractorForm = document.getElementById('project-contractor-form');
-    projectContractorForm.addEventListener('submit', event => {
-      event.preventDefault();
+    initializeNewContractorDialog();
+    document.getElementById('project-new-contractor-open').addEventListener('click', () => {
+      const dialog = document.getElementById('new-contractor-dialog');
+      if (!dialog.open) dialog.showModal();
+      document.getElementById('nc-name').focus();
+    });
+    document.getElementById('project-assigned-contractors').addEventListener('click', event => {
+      const button = event.target.closest('[data-remove-project-contractor]');
+      if (!button) return;
       const latestProject = Store.get('projects', projectId);
-      const name = document.getElementById('project-contractor-new').value.trim();
-      const contractorSelect = document.getElementById('project-contractor-select');
-      let contractor = name
-        ? Store.list('contractors', item => item.name.toLowerCase() === name.toLowerCase())[0] || Store.create('contractors', { name, category: 'Installation' })
-        : Store.get('contractors', contractorSelect.value);
+      const contractorId = button.dataset.removeProjectContractor;
+      const contractorName = button.dataset.contractorName;
+      const assignments = (latestProject.contractors || []).filter(item => {
+        const id = typeof item === 'string' ? item : item?.id;
+        const name = typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name;
+        return id !== contractorId && name?.toLowerCase() !== contractorName.toLowerCase();
+      });
+      const updates = { contractors: assignments };
+      if (latestProject.contractorId === contractorId || latestProject.contractorName?.toLowerCase() === contractorName.toLowerCase()) {
+        updates.contractorId = '';
+        updates.contractorName = '';
+      }
+      Store.update('projects', projectId, updates);
+      document.getElementById('project-contractor-feedback').textContent = `${contractorName} removed from this project.`;
+      renderProject(projectId);
+    });
+    document.getElementById('project-assign-selected').addEventListener('click', () => {
+      const latestProject = Store.get('projects', projectId);
+      const contractorSearch = document.getElementById('project-contractor-search');
+      const contractor = Store.list('contractors', item => item.name.toLowerCase() === contractorSearch.value.trim().toLowerCase())[0];
       if (!contractor) {
-        document.getElementById('project-contractor-feedback').textContent = 'Choose an existing contractor or enter a new name.';
+        document.getElementById('project-contractor-feedback').textContent = 'Choose an existing contractor to assign.';
         return;
       }
       const assignments = Array.isArray(latestProject.contractors) ? latestProject.contractors.slice() : [];
@@ -1258,7 +1607,7 @@
         assignments.push({ id: contractor.id, name: contractor.name, category: contractor.category || 'Installation', budget: 0 });
         Store.update('projects', projectId, { contractors: assignments });
       }
-      projectContractorForm.reset();
+      contractorSearch.value = '';
       document.getElementById('project-contractor-feedback').textContent = alreadyAssigned ? `${contractor.name} is already assigned to this project.` : `${contractor.name} assigned to this project.`;
       renderProject(projectId);
     });
@@ -1378,6 +1727,8 @@
         id: latest.elevatorId || undefined, customerId: latest.customerId, projectId,
         site: latest.site, siteAddress: latest.siteAddress, liftType: latest.liftType,
         capacity: latest.capacity, stops: latest.stops, doors: latest.doors,
+        spec: latest.spec || Store.get('quotations', latest.quotationId)?.spec || {},
+        design: latest.design || Store.get('quotations', latest.quotationId)?.design || {},
         status: 'Active', handoverDate: new Date().toISOString().slice(0, 10)
       });
       const amc = Store.create('amcContracts', {
@@ -2011,7 +2362,7 @@
       control.setAttribute('aria-disabled', String(!allowed));
     });
     const pageModule = ({
-      dashboard_v2: 'dashboard', leads_v2: 'leads', lead_details_v2: 'leads', quotations_v2: 'quotations', quotation_editor_v2: 'quotations',
+      dashboard_v2: 'dashboard', leads_v2: 'leads', lead_details_v2: 'leads', quotations_v2: 'quotations', quotation_editor_v2: 'quotations', quotation_print_v2: 'quotations',
       projects_v2: 'projects', project_detail_v2: 'projects', new_project_v2: 'projects', amc_v2: 'amc', new_amc_contract_v2: 'amc',
       breakdowns_v2: 'breakdowns', new_breakdown_ticket_v2: 'breakdowns', inventory_v2: 'inventory', attendance_v2: 'attendance_admin', my_home_v2: 'attendance_self', my_attendance_v2: 'attendance_self', my_leaves_v2: 'attendance_self', my_holidays_v2: 'attendance_self',
       reports_v2: 'reports', settings_custom_form_builder_v2: 'settings', technician_app_today_v2: 'technician_app', technician_app_complete_job_v2: 'technician_app'
@@ -2332,6 +2683,8 @@
     initializeLeadDetails();
     initializeQuotations();
     initializeQuotationEditor();
+    initializeQuotationTemplateSettings();
+    initializeQuotationPrint();
     initializeProjectDetail();
     initializeProjectsList();
     redirectLegacyProjectForm();
