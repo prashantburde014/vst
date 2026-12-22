@@ -167,6 +167,22 @@
     return Store.create('customers', { name, mobile, email, city, site, siteAddress });
   }
 
+  function leadSourceOf(lead) {
+    const source = String(lead?.leadSource || lead?.source || '').trim();
+    return /^direct enquiry$/i.test(source) ? 'Direct Enquiry' : source;
+  }
+
+  function leadSourceDisplay(lead) {
+    const source = leadSourceOf(lead) || 'Not specified';
+    if (source === 'Other' && lead.leadSourceName) return `Other · ${lead.leadSourceName}`;
+    if (source === 'Self Lead' && lead.leadGeneratedBy) {
+      const employee = Store.get('employees', lead.leadGeneratedBy);
+      const user = Store.get('users', lead.leadGeneratedBy);
+      return `Self Lead · ${employee?.name || user?.name || lead.leadGeneratedBy}`;
+    }
+    return source;
+  }
+
   function renderLeads() {
     const tbody = document.getElementById('leads-tbody');
     if (!tbody) return;
@@ -184,7 +200,7 @@
         <td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">${escapeHtml(lead.mobile)}</td>
         <td class="px-gutter-lg py-gutter-md font-body text-body-md">${escapeHtml(lead.city)}</td>
         <td class="px-gutter-lg py-gutter-md font-body text-body-md">${escapeHtml(lead.requirement)}</td>
-        <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">${escapeHtml(lead.source)}</td>
+        <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">${escapeHtml(leadSourceDisplay(lead))}</td>
         <td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full ${statusClass} font-caption text-caption-sm">${escapeHtml(label)}</span></td>
         <td class="px-gutter-lg py-gutter-md font-body text-body-md">${escapeHtml(lead.followUpDate || '—')}</td>
         <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">${escapeHtml(lead.nextAction || '—')}</td>
@@ -219,12 +235,26 @@
       const fields = { 'lead-name-v2': lead.name, 'lead-mobile-v2': lead.mobile, 'lead-city-v2': lead.city, 'lead-address-v2': lead.siteAddress || lead.site, 'lead-followup-v2': lead.followUpDate, 'lead-next-action-v2': lead.nextAction };
       Object.entries(fields).forEach(([id, value]) => { const field = document.getElementById(id); if (field) field.value = value || ''; });
       const ownerSelect = document.getElementById('lead-owner-v2');
-      if (ownerSelect) ownerSelect.value = lead.assignedTo || '';
+      if (ownerSelect) ownerSelect.value = lead.assignedSalesperson || lead.assignedTo || '';
       const requirement = document.getElementById('lead-req-v2'); if (requirement) requirement.value = lead.requirement || '';
-      const source = document.getElementById('lead-source-v2'); if (source) source.value = lead.source || '';
+      const source = document.getElementById('lead-source-v2'); if (source) source.value = leadSourceOf(lead);
+      const sourceName = document.getElementById('lead-source-name-v2'); if (sourceName) sourceName.value = lead.leadSourceName || '';
+      const generatedBy = document.getElementById('lead-generated-by-v2');
+      const generatedByManual = document.getElementById('lead-generated-by-manual-v2');
+      if (generatedBy) {
+        const savedGeneratedBy = String(lead.leadGeneratedBy || '');
+        if (savedGeneratedBy && ![...generatedBy.options].some(option => option.value === savedGeneratedBy)) {
+          const employee = Store.list('employees').find(item => item.name === savedGeneratedBy);
+          const optionValue = employee?.id || savedGeneratedBy;
+          if (![...generatedBy.options].some(option => option.value === optionValue)) generatedBy.add(new Option(savedGeneratedBy, optionValue));
+          generatedBy.value = optionValue;
+        } else generatedBy.value = savedGeneratedBy;
+        if (generatedByManual) generatedByManual.value = savedGeneratedBy;
+      }
       const stops = document.getElementById('lead-stops-v2'); if (stops) stops.value = lead.stops || '';
       const capacity = document.getElementById('lead-capacity-v2'); if (capacity) capacity.value = lead.capacity || '';
       const lift = document.getElementById('lead-lift-v2'); if (lift) lift.value = lead.liftType || '';
+      updateLeadSourceFields();
       document.getElementById('new-lead-v2').showModal();
     }));
     tbody.querySelectorAll('[data-delete-lead]').forEach(button => button.addEventListener('click', event => {
@@ -247,6 +277,25 @@
     update('Total Leads', String(leads.length), leads.length ? 'Live Store data' : 'No leads yet');
     update('Pipeline Value', formatMoney(pipeline), pipeline ? 'Live Store data' : 'No pipeline value');
     update('Conversion Rate', `${leads.length ? Math.round(converted * 100 / leads.length) : 0}%`, leads.length ? 'Live Store data' : 'No conversions yet');
+  }
+
+  function updateLeadSourceFields() {
+    const source = document.getElementById('lead-source-v2')?.value || '';
+    const otherWrap = document.getElementById('lead-other-source-wrap');
+    const sourceName = document.getElementById('lead-source-name-v2');
+    const selfWrap = document.getElementById('lead-self-generated-wrap');
+    const generatedBy = document.getElementById('lead-generated-by-v2');
+    const manualName = document.getElementById('lead-generated-by-manual-v2');
+    const showOther = source === 'Other';
+    const showSelf = source === 'Self Lead';
+    if (otherWrap) otherWrap.hidden = !showOther;
+    if (sourceName) sourceName.required = showOther;
+    if (selfWrap) selfWrap.hidden = !showSelf;
+    if (generatedBy && manualName) {
+      const useManual = generatedBy.hidden;
+      generatedBy.required = showSelf && !useManual;
+      manualName.required = showSelf && useManual;
+    }
   }
 
   function addNotification(userId, title, message, href, relatedId) {
@@ -287,7 +336,14 @@
     const leadData = {
       customerId: customer.id, assignedTo: selectedOwner?.id || Auth.currentUser()?.userId || '', createdBy: editingLeadId ? Store.get('leads', editingLeadId)?.createdBy || Auth.currentUser()?.userId || '' : Auth.currentUser()?.userId || '', name, mobile, city, site,
       siteAddress: address || city,
-      requirement: value('lead-req-v2'), source: value('lead-source-v2'),
+      requirement: value('lead-req-v2'),
+      source: value('lead-source-v2'),
+      leadSource: value('lead-source-v2'),
+      leadSourceName: value('lead-source-v2') === 'Other' ? value('lead-source-name-v2') : '',
+      leadGeneratedBy: value('lead-source-v2') === 'Self Lead'
+        ? (document.getElementById('lead-generated-by-v2')?.hidden ? value('lead-generated-by-manual-v2') : value('lead-generated-by-v2'))
+        : '',
+      assignedSalesperson: selectedOwner?.id || '',
       latitude: document.getElementById('new-lead-v2')?.dataset.latitude || '',
       longitude: document.getElementById('new-lead-v2')?.dataset.longitude || '',
       followUpDate: value('lead-followup-v2'), nextAction: value('lead-next-action-v2'), owner: selectedOwner?.name || value('lead-owner-v2'),
@@ -311,6 +367,7 @@
       if (locationStatus) locationStatus.textContent = 'Location not detected';
     }
     form.reset();
+    updateLeadSourceFields();
     document.getElementById('lead-form-title').textContent = 'New Lead';
     document.getElementById('lead-form-submit').textContent = 'Save Lead';
     closeLeadModalV2();
@@ -335,6 +392,20 @@
       const currentUser = Auth.currentUser();
       if (currentUser && salesUsers.some(user => user.id === currentUser.userId)) ownerSelect.value = currentUser.userId;
     }
+    const generatedBySelect = document.getElementById('lead-generated-by-v2');
+    const generatedByManual = document.getElementById('lead-generated-by-manual-v2');
+    const employees = Store.list('employees');
+    if (generatedBySelect && generatedByManual) {
+      generatedBySelect.hidden = !employees.length;
+      generatedByManual.hidden = Boolean(employees.length);
+      generatedBySelect.innerHTML = employees.length
+        ? '<option value="">Select employee</option>' + employees.map(employee => `<option value="${escapeHtml(employee.id)}">${escapeHtml(employee.name)}</option>`).join('')
+        : '';
+      generatedByManual.placeholder = 'Employee directory unavailable. Enter name';
+    }
+    document.getElementById('lead-source-v2')?.addEventListener('change', updateLeadSourceFields);
+    document.getElementById('new-lead-form-v2')?.addEventListener('reset', () => window.setTimeout(updateLeadSourceFields, 0));
+    updateLeadSourceFields();
     const form = document.getElementById('new-lead-form-v2');
     document.getElementById('lead-followup-form')?.addEventListener('submit', event => {
       event.preventDefault();
@@ -365,7 +436,7 @@
         const lead = Store.get('leads', row.dataset.leadId);
         if (!lead) return;
         const searchable = [lead.id, lead.name, lead.mobile, lead.city, lead.requirement].join(' ').toLowerCase();
-        row.hidden = (query && !searchable.includes(query)) || (status && lead.status !== status) || (source && lead.source !== source) || (fromDate && (!lead.followUpDate || lead.followUpDate < fromDate));
+        row.hidden = (query && !searchable.includes(query)) || (status && lead.status !== status) || (source && leadSourceOf(lead) !== source) || (fromDate && (!lead.followUpDate || lead.followUpDate < fromDate));
       });
     };
     ['lead-search-filter','lead-status-filter','lead-source-filter','lead-date-filter'].forEach(id => document.getElementById(id)?.addEventListener('input', applyLeadFilters));
@@ -415,8 +486,8 @@
     setDetail('lead-detail-address', lead.siteAddress || lead.site || lead.city);
     setDetail('lead-detail-floors', lead.stops ? `G + ${Math.max(Number(lead.stops) - 1, 0)} (${lead.stops} Stops)` : 'Not specified');
     setDetail('lead-detail-lift', [lead.capacity, lead.liftType].filter(Boolean).join(' ') || 'Not specified');
-    setDetail('lead-detail-source', lead.source || 'Not specified');
-    const owner = Store.get('users', lead.assignedTo);
+    setDetail('lead-detail-source', leadSourceDisplay(lead));
+    const owner = Store.get('users', lead.assignedSalesperson || lead.assignedTo);
     const ownerName = owner?.name || lead.owner || 'Unassigned';
     setDetail('lead-detail-owner', ownerName);
     const orderedFollowUps = (lead.followUps || []).slice().sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -485,9 +556,16 @@
     if (printButton) {
       printButton.disabled = true;
       printButton.title = 'Quotation is loading';
+      printButton.dataset.quoteId = quote.id;
     }
     frame.src = `quotation_print_v2.html?id=${encodeURIComponent(quote.id)}&embedded=1`;
     if (!dialog.open) dialog.showModal();
+    window.setTimeout(() => {
+      if (dialog.open && printButton?.disabled) {
+        printButton.disabled = false;
+        printButton.title = 'Open the quotation print page to print or save as PDF';
+      }
+    }, 4000);
   }
 
   function shareQuotationWhatsApp(quote) {
@@ -511,7 +589,7 @@
       liftSelect.value = liftTypes.includes(previousLift) ? previousLift : '';
     }
     const visibleQuotes = quotes.filter(quote => (!statusFilter || quote.status === statusFilter) && (!liftFilter || quote.liftType === liftFilter) && [quote.id, quote.version, quote.customer, quote.site, quote.liftType, quote.final, formatMoney(quote.final || quote.basic || 0), quote.status].join(' ').toLowerCase().includes(query));
-    tbody.innerHTML = visibleQuotes.map(quote => {
+    tbody.innerHTML = visibleQuotes.length ? visibleQuotes.map(quote => {
       const orderAction = quote.status === 'Approved'
         ? quote.projectId
           ? `<button type="button" data-open-project="${escapeHtml(quote.projectId)}" class="px-gutter-sm py-gutter-xs rounded border border-border text-primary font-caption text-caption-sm">Open Project</button>`
@@ -526,7 +604,7 @@
         <td class="px-gutter-lg py-gutter-md"><select aria-label="Quotation status" data-quote-status="${escapeHtml(quote.id)}" class="rounded border border-border px-2 py-1 bg-surface text-body-md">${['Draft','Sent','Negotiation','Approved','Rejected'].map(status => `<option ${quote.status === status ? 'selected' : ''}>${status}</option>`).join('')}</select><div class="mt-1">${orderAction}</div></td>
         <td class="px-gutter-lg py-gutter-md"><div class="flex items-center gap-2"><button type="button" data-quote-pdf="${escapeHtml(quote.id)}" title="Download quotation PDF" aria-label="Download ${escapeHtml(quote.id)} PDF" class="rounded border border-border px-2 py-1 text-primary"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span></button><button type="button" data-quote-whatsapp="${escapeHtml(quote.id)}" title="Share quotation on WhatsApp" aria-label="Share ${escapeHtml(quote.id)} on WhatsApp" class="rounded border border-border px-2 py-1 text-status-success-text"><span class="material-symbols-outlined text-[18px]">chat</span></button></div></td>
       </tr>`;
-    }).join('');
+    }).join('') : `<tr class="empty-state"><td colspan="7" class="px-gutter-lg py-10 text-center font-caption text-caption-sm text-on-surface-muted">${quotes.length ? 'No quotations match your filters.' : 'No quotations yet. Create a quotation to get started.'}</td></tr>`;
     tbody.querySelectorAll('tr[data-quote-id]').forEach(row => row.addEventListener('click', event => {
       if (!event.target.closest('button,select')) location.href = `quotation_editor_v2.html?id=${encodeURIComponent(row.dataset.quoteId)}`;
     }));
@@ -553,15 +631,13 @@
       event.stopPropagation();
       shareQuotationWhatsApp(Store.get('quotations', button.dataset.quoteWhatsapp));
     }));
-    const summary = [...document.querySelectorAll('main section.grid article')];
-    const update = (label, value) => {
-      const card = summary.find(item => item.querySelector('p')?.textContent.trim() === label);
-      if (card) card.querySelector('.font-title').textContent = value;
-    };
     const total = quotes.reduce((sum, item) => sum + Number(item.final || item.basic || 0), 0);
-    update('Total Quoted', formatMoney(total));
-    update('Accepted', String(quotes.filter(item => ['Approved', 'Accepted'].includes(item.status)).length));
-    update('Pending Approval', String(quotes.filter(item => ['Draft', 'Sent', 'Negotiation'].includes(item.status)).length));
+    const totalKpi = document.getElementById('quote-kpi-total');
+    const approvedKpi = document.getElementById('quote-kpi-approved');
+    const sentKpi = document.getElementById('quote-kpi-sent');
+    if (totalKpi) totalKpi.textContent = formatMoney(total);
+    if (approvedKpi) approvedKpi.textContent = String(quotes.filter(item => item.status === 'Approved').length);
+    if (sentKpi) sentKpi.textContent = String(quotes.filter(item => ['Sent', 'Negotiation'].includes(item.status)).length);
   }
 
   function fillQuoteFromCustomer(customer) {
@@ -580,8 +656,87 @@
       if (option) liftSelect.value = option.value;
     }
     const stops = relatedLead?.stops || elevator?.stops || 0;
-    document.getElementById('quote-floors-v2').value = stops ? `G + ${Math.max(Number(stops) - 1, 0)}` : '';
-    document.getElementById('quote-cap-v2').value = relatedLead?.capacity || elevator?.capacity || '';
+    setQuoteFloorValue(stops);
+    setQuoteCapacityValue(relatedLead?.capacity || elevator?.capacity || '');
+    updateNewQuoteCalculationHints();
+  }
+
+  function setQuoteFloorValue(stops) {
+    const floorSelect = document.getElementById('quote-floors-v2');
+    const customInput = document.getElementById('quote-floors-custom-v2');
+    if (!floorSelect) return;
+    const designation = stops ? `G+${Math.max(Number(stops) - 1, 0)}` : '';
+    if ([...floorSelect.options].some(option => option.value === designation)) floorSelect.value = designation;
+    else if (designation) {
+      floorSelect.value = '__custom__';
+      if (customInput) customInput.value = designation;
+    } else floorSelect.value = '';
+    floorSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function setQuoteCapacityValue(value) {
+    const lift = document.getElementById('quote-lift-v2');
+    const capacity = document.getElementById('quote-cap-v2');
+    const capacityKg = document.getElementById('quote-cap-kg-v2');
+    const number = String(value || '').match(/\d+(?:\.\d+)?/)?.[0] || '';
+    if (/goods/i.test(lift?.value || '')) {
+      if (capacityKg) capacityKg.value = number;
+    } else if (capacity) capacity.value = number;
+    lift?.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function updateNewQuoteCalculationHints() {
+    const floorInput = document.getElementById('quote-floors-v2');
+    const capacityInput = document.getElementById('quote-cap-v2');
+    const liftInput = document.getElementById('quote-lift-v2');
+    const floorHint = document.getElementById('q-floors-hint');
+    const capacityHint = document.getElementById('q-capacity-hint');
+    if (!floorInput || !capacityInput || !liftInput || !window.QuoteCalc) return;
+    const floors = floorInput.value.trim();
+    const stops = QuoteCalc.stopsFromFloors(floors);
+    if (floorHint) floorHint.textContent = !floors ? '' : stops == null ? 'Format: G+4, G+10' : `→ ${stops} stops`;
+    const capacity = capacityInput.value.trim();
+    const goodsLift = /goods/i.test(liftInput.value);
+    const capacityLabel = document.getElementById('quote-capacity-label-v2');
+    if (capacityLabel) capacityLabel.textContent = goodsLift ? 'Capacity (kg)' : 'Capacity (persons)';
+    const presetHint = document.getElementById('q-preset-hint');
+    if (!capacity) {
+      if (capacityHint) capacityHint.textContent = '';
+      if (presetHint) presetHint.textContent = '';
+      return;
+    }
+    const directKg = capacity.match(/^\s*(\d+(?:\.\d+)?)\s*(?:kg)?\s*$/i)?.[1];
+    if (goodsLift) {
+      if (capacityHint) capacityHint.textContent = directKg ? `→ ${Number(directKg).toLocaleString('en-IN')} kg` : 'Enter capacity directly in kg';
+    } else {
+      const personCount = capacity.match(/^\s*(\d+)\s*(?:pax|persons?)?\s*$/i)?.[1];
+      const kg = personCount ? QuoteCalc.personsToKg(personCount) : null;
+      if (capacityHint) capacityHint.textContent = kg == null ? '' : `→ ${kg} kg`;
+    }
+    const settings = Store.get('settings', 'settings') || {};
+    const persons = capacity.match(/^\s*(\d+)\s*(?:pax|persons?)?\s*$/i)?.[1];
+    const preset = !goodsLift && persons ? QuoteCalc.findPreset(liftInput.value, persons, settings.liftPresets) : null;
+    if (presetHint) {
+      if (goodsLift) presetHint.textContent = 'Preset missing: fill in Detailed Editor';
+      else presetHint.textContent = preset
+        ? `Preset: cabin ${preset.cabinWidthMm}x${preset.cabinDepthMm}x${preset.cabinHeightMm} mm · ${preset.motorKw} kW`
+        : 'Preset missing: fill in Detailed Editor';
+    }
+  }
+
+  function populateQuotationSpecOptions() {
+    const settings = Store.get('settings', 'settings') || {};
+    const specOptions = settings.specOptions || {};
+    const lift = document.getElementById('quote-lift-v2');
+    const current = lift?.value || '';
+    if (lift) {
+      const liftTypes = Array.isArray(specOptions.liftType) ? specOptions.liftType : [];
+      lift.innerHTML = liftTypes.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+      if (liftTypes.includes(current)) lift.value = current;
+    }
+    const datalist = document.getElementById('quote-capacity-options-v2');
+    if (datalist) datalist.innerHTML = (Array.isArray(specOptions.passengerCapacity) ? specOptions.passengerCapacity : [])
+      .map(value => `<option value="${escapeHtml(String(value).match(/\d+/)?.[0] || value)}">${escapeHtml(value)}</option>`).join('');
   }
 
   function populateQuotationCustomers() {
@@ -598,6 +753,7 @@
       const lift = document.getElementById('quote-lift-v2');
       if (lift?.options.length) lift.value = lift.options[0].value;
       if (customer) fillQuoteFromCustomer(customer);
+      else updateNewQuoteCalculationHints();
     };
   }
 
@@ -612,8 +768,8 @@
     if (customer) fillQuoteFromCustomer(customer);
     else {
       document.getElementById('quote-site-v2').value = lead.siteAddress || lead.site || lead.city || '';
-      document.getElementById('quote-floors-v2').value = lead.stops ? `G + ${Number(lead.stops) - 1}` : '';
-      document.getElementById('quote-cap-v2').value = lead.capacity || '';
+      setQuoteFloorValue(lead.stops);
+      setQuoteCapacityValue(lead.capacity);
     }
     if (customer && (lead.siteAddress || lead.site || lead.city)) document.getElementById('quote-site-v2').value = lead.siteAddress || lead.site || lead.city;
     const liftSelect = document.getElementById('quote-lift-v2');
@@ -623,55 +779,89 @@
         || [...liftSelect.options].find(item => normalized.includes(item.textContent.toLowerCase().replace(/[^a-z0-9]/g, '')));
       if (option) liftSelect.value = option.value;
     }
-    if (lead.stops) document.getElementById('quote-floors-v2').value = `G + ${Number(lead.stops) - 1}`;
-    if (lead.capacity) document.getElementById('quote-cap-v2').value = lead.capacity;
+    if (lead.stops) setQuoteFloorValue(lead.stops);
+    if (lead.capacity) setQuoteCapacityValue(lead.capacity);
     document.getElementById('quote-status-v3').value = 'Draft';
+    updateNewQuoteCalculationHints();
   }
 
-  function saveQuoteToStore() {
+  function saveQuoteV2({ openEditor = false, forceDraft = false } = {}) {
+    if (!Auth.can('quotations', 'create')) return;
     const form = document.getElementById('new-quote-form-v2');
+    if (!form?.reportValidity()) return;
     const leadId = getPageParam('leadId');
     const lead = leadId ? Store.get('leads', leadId) : null;
     const customerSelect = document.getElementById('quote-customer-v2');
     const customer = Store.get('customers', customerSelect.value);
     const customerName = customer?.name || '';
     const previous = Store.list('quotations', quote => quote.leadId === leadId);
-    const amount = Number(String(document.getElementById('quote-amount-v2').value).replace(/[^\d.-]/g, '')) || 0;
+    const amount = Number(String(document.getElementById('quote-amount-v2').value).replace(/,/g, '').trim()) || 0;
+    const formValues = window.getQuoteFormValues?.();
+    const floorSelect = document.getElementById('quote-floors-v2');
+    const floorCustom = document.getElementById('quote-floors-custom-v2');
+    const floorInput = formValues?.floors ?? (floorSelect.value === '__custom__' ? floorCustom.value : floorSelect.value);
+    const normalizedFloors = String(floorInput).trim().toUpperCase();
+    const calculatedStops = QuoteCalc.stopsFromFloors(normalizedFloors);
+    const capacityInput = formValues ? String(formValues.capacity || '') : String(/goods/i.test(document.getElementById('quote-lift-v2').value)
+      ? document.getElementById('quote-cap-kg-v2').value : document.getElementById('quote-cap-v2').value).trim();
+    const goodsLift = formValues?.isGoods ?? /goods/i.test(document.getElementById('quote-lift-v2').value);
+    const capacityNumber = capacityInput.match(/^\s*(\d+(?:\.\d+)?)\s*(?:kg)?\s*$/i)?.[1];
+    const personNumber = goodsLift ? null : capacityInput.match(/^\s*(\d+)\s*(?:pax|persons?)?\s*$/i)?.[1];
+    const persons = personNumber ? Number(personNumber) : null;
+    const kg = goodsLift ? (capacityNumber ? Number(capacityNumber) : null) : (persons == null ? null : QuoteCalc.personsToKg(persons));
     const gstPct = 18;
     const finalAmount = Math.round(amount * (1 + gstPct / 100));
-    const status = document.getElementById('quote-status-v3')?.value || 'Draft';
+    const settings = Store.get('settings', 'settings') || {};
+    const preset = !goodsLift && persons ? QuoteCalc.findPreset(document.getElementById('quote-lift-v2').value, persons, settings.liftPresets) : null;
+    const specOptions = settings.specOptions || {};
+    const capacityDatalist = document.getElementById('quote-capacity-options-v2');
+    if (capacityDatalist && !goodsLift) {
+      const configured = (Array.isArray(specOptions.passengerCapacity) ? specOptions.passengerCapacity : []).map(value => String(value).match(/\d+/)?.[0]).filter(Boolean);
+      if (persons != null && !configured.includes(String(persons))) configured.push(String(persons));
+      capacityDatalist.innerHTML = configured.map(value => `<option value="${escapeHtml(value)}"></option>`).join('');
+    }
+    const quoteId = Store.nextId('QT');
+    const quoteNumber = String(quoteId.match(/QT-(\d+)/)?.[1] || '0001').padStart(4, '0');
+    const now = new Date(); const valid = new Date(now.getTime() + 30 * 86400000);
+    const qty = Number(document.getElementById('quote-qty-v2').value) || 1;
     const quote = Store.create('quotations', {
+      id: quoteId,
+      refNo: `VTS/NI/${now.getFullYear()}/Q${quoteNumber}`,
+      validUntil: `${valid.getFullYear()}-${String(valid.getMonth() + 1).padStart(2, '0')}-${String(valid.getDate()).padStart(2, '0')}`,
       version: `v${previous.length + 1}`, leadId: lead?.id || '', customerId: customer?.id || '',
       customer: customerName, site: document.getElementById('quote-site-v2').value.trim(),
       liftType: document.getElementById('quote-lift-v2').value,
-      floors: document.getElementById('quote-floors-v2').value,
-      stops: lead?.stops || parseInt(document.getElementById('quote-floors-v2').value, 10) || 0,
-      capacity: document.getElementById('quote-cap-v2').value,
-      quantity: Number(document.getElementById('quote-qty-v2').value) || 1,
-      basic: amount, discount: 0, gst: gstPct, final: finalAmount, status,
-      followUpRemarks: document.getElementById('quote-remarks-v3')?.value || '',
-      doors: lead?.doors || '', quantity: Number(document.getElementById('quote-qty-v2').value) || 1
-    });
-    const optionList = Store.get('settings', 'settings')?.quotationTemplate?.options || [];
-    const options = optionList.map(item => ({ ...item, selected: false }));
-    const persons = Number(String(quote.capacity).match(/\d+/)?.[0]) || 8;
-    const floorDigits = String(quote.floors).match(/\d+/g) || [];
-    const stops = Math.max(1, Number(floorDigits.at(-1) || 4) + 1);
-    const quoteNumber = String(quote.id.match(/QT-(\d+)/)?.[1] || '0001').padStart(4, '0');
-    const now = new Date(); const valid = new Date(now.getTime() + 30 * 86400000);
-    Store.update('quotations', quote.id, {
-      refNo: `VTS/NI/${now.getFullYear()}/Q${quoteNumber}`,
-      validUntil: `${valid.getFullYear()}-${String(valid.getMonth() + 1).padStart(2, '0')}-${String(valid.getDate()).padStart(2, '0')}`,
-      spec: { units: quote.quantity, machinePosition: 'Machine Room Less', passengerCapacity: `${persons} persons`, weightKg: persons * 68, floors: quote.floors, stops, openings: stops, motorType: 'Gearless Machine', motorCapacityKw: '4.9 kW / 6.568 HP', driveControl: 'Arkel Monoblock, cloud support compatible with regenerative drive', speedMps: '1.0 m/s', accessibility: 'One Side', operation: 'Full Collective Simplex Serial Communication', makeRoping: 'USHA Martine / 2:1', minimumFloorToFloorMm: '2600 mm', overheadMm: '4500 mm', pitDepthMm: '1500 mm', shaftWalls: 'RCC / Brick', shaftAvailable: 'Brick', shaftWidthMm: '1250 mm', shaftDepthMm: '1250 mm', travelM: '17.5 m', floorDesignation: quote.floors },
-      design: {}, features: { safety: [], standard: [] }, options,
-      pricing: { package: 'Standard', basePrice: amount / quote.quantity, qty: quote.quantity, optionsTotal: 0, discount: 0, gstPct, net: amount, final: finalAmount, inWords: amountInWordsIndian(finalAmount) },
-      terms: { payment: [], validityDays: 30, deliveryWeeks: 15, freeMaintMonths: 12, notes: [] }, revisions: [],
-      final: finalAmount, basic: amount, gst: gstPct, quantity: quote.quantity, stops
+      floors: floorInput,
+      stops: calculatedStops ?? '',
+      capacity: goodsLift && capacityInput ? `${capacityInput} kg` : capacityInput,
+      quantity: qty,
+      basic: amount, discount: 0, gst: gstPct, final: finalAmount, status: 'Draft',
+      followUpRemarks: document.getElementById('quote-remarks-v3')?.value || '', doors: lead?.doors || '',
+      spec: {
+        units: qty, persons: goodsLift ? '' : (persons ?? ''), kg: kg ?? '',
+        passengerCapacity: goodsLift || persons == null ? '' : `${persons} persons`,
+        floors: normalizedFloors, floorDesignation: normalizedFloors,
+        stops: calculatedStops ?? '', openings: calculatedStops ?? '',
+        ...(preset ? {
+          cabinWidthMm: preset.cabinWidthMm, cabinDepthMm: preset.cabinDepthMm, cabinHeightMm: preset.cabinHeightMm,
+          doorWidthMm: preset.doorWidthMm, doorHeightMm: preset.doorHeightMm,
+          motorKw: preset.motorKw, speedMps: preset.speedMps,
+          shaftWidthMm: preset.shaftWidthMm, shaftDepthMm: preset.shaftDepthMm,
+          pitDepthMm: preset.pitDepthMm, overheadMm: preset.overheadMm, floorToFloorMm: preset.floorToFloorMm
+        } : {}),
+        autoFilled: { persons: !goodsLift && persons != null, kg: kg != null, stops: calculatedStops != null, openings: calculatedStops != null, preset: Boolean(preset) }
+      },
+      design: preset ? { cabinSize: `${preset.cabinWidthMm} × ${preset.cabinDepthMm} × ${preset.cabinHeightMm} mm`, doorClearWidthMm: `${preset.doorWidthMm} mm`, doorClearHeightMm: `${preset.doorHeightMm} mm` } : {},
+      features: { safety: [], standard: [] },
+      options: (settings.optionalFeatures || settings.quotationTemplate?.options || []).map(item => ({ ...item, selected: false })),
+      pricing: { package: 'Standard', basePrice: amount / qty, qty, optionsTotal: 0, discount: 0, gstPct, net: amount, final: finalAmount, inWords: amountInWordsIndian(finalAmount) },
+      terms: { payment: [], validityDays: 30, deliveryWeeks: 15, freeMaintMonths: 12, notes: [] }, revisions: []
     });
     if (lead) Store.update('leads', lead.id, { quotationId: quote.id, status: ['Converted', 'Lost'].includes(lead.status) ? lead.status : 'Negotiation' });
     form.reset();
     document.getElementById('new-quote-v2').close();
     renderQuotes();
+    if (openEditor) location.href = `quotation_editor_v2.html?id=${encodeURIComponent(quote.id)}`;
   }
 
   function initializeQuotations() {
@@ -681,18 +871,32 @@
     const previewDialog = document.getElementById('quote-pdf-preview');
     document.getElementById('quote-pdf-close')?.addEventListener('click', () => previewDialog?.close());
     const printButton = document.getElementById('quote-pdf-print');
+    const frameHasQuotation = frame => {
+      try { return frame?.contentDocument?.querySelectorAll('#quotation-print-content .print-page').length === 3; }
+      catch (error) { return false; }
+    };
     if (printButton) printButton.disabled = true;
     document.getElementById('quote-pdf-frame')?.addEventListener('load', () => {
       const frame = document.getElementById('quote-pdf-frame');
-      const ready = frame?.contentDocument?.querySelectorAll('#quotation-print-content .print-page').length === 3;
+      const ready = frameHasQuotation(frame);
       if (printButton) {
-        printButton.disabled = !ready;
-        printButton.title = ready ? 'Open the browser print dialog to print or save as PDF' : 'Quotation is still loading';
+        printButton.disabled = false;
+        printButton.title = ready
+          ? 'Open the browser print dialog to print or save as PDF'
+          : 'Open the quotation print page to print or save as PDF';
       }
     });
     printButton?.addEventListener('click', () => {
       const frame = document.getElementById('quote-pdf-frame');
-      if (printButton.disabled || frame?.contentDocument?.querySelectorAll('#quotation-print-content .print-page').length !== 3) return;
+      if (printButton.disabled) return;
+      const ready = frameHasQuotation(frame);
+      if (!ready) {
+        const url = new URL('quotation_print_v2.html', window.location.href);
+        url.searchParams.set('id', printButton.dataset.quoteId || '');
+        url.searchParams.set('print', '1');
+        window.open(url.href, '_blank', 'noopener');
+        return;
+      }
       try {
         frame.contentWindow.focus();
         frame.contentWindow.print();
@@ -701,20 +905,22 @@
       }
     });
     populateQuotationCustomers();
-    const settings = Store.get('settings', 'settings') || {};
-    const nextQuoteId = Store.nextId ? (Number(settings.counters?.QT) || 0) + 1 : 1;
-    const quoteNo = `VTS/NI/${new Date().getFullYear()}/Q${String(nextQuoteId).padStart(4, '0')}`;
-    const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-    const quoteRef = document.getElementById('quote-ref-no-v2'); if (quoteRef) quoteRef.value = quoteNo;
-    const quoteValid = document.getElementById('quote-valid-until-v2'); if (quoteValid) quoteValid.value = validUntil;
+    populateQuotationSpecOptions();
+    ['quote-floors-v2', 'quote-cap-v2'].forEach(id => document.getElementById(id)?.addEventListener('input', updateNewQuoteCalculationHints));
+    document.getElementById('quote-lift-v2')?.addEventListener('change', updateNewQuoteCalculationHints);
+    document.querySelector('#new-quote-v2 .quotation-editor-link')?.addEventListener('click', event => {
+      event.preventDefault();
+      saveQuoteV2({ openEditor: true, forceDraft: true });
+    });
     initializeProjectConversionDialog();
-    window.saveQuoteV2 = saveQuoteToStore;
+    window.saveQuoteV2 = saveQuoteV2;
     renderQuotes();
     const lead = getPageParam('leadId') ? Store.get('leads', getPageParam('leadId')) : null;
     if (lead) prefillQuoteFromLead(lead);
+    updateNewQuoteCalculationHints();
     const detailedEditor = document.querySelector('#new-quote-v2 a[href*="quotation_editor_v2"]');
     if (detailedEditor && lead) detailedEditor.href = `quotation_editor_v2.html?leadId=${encodeURIComponent(lead.id)}`;
-    if (location.hash === '#new') document.getElementById('new-quote-v2').showModal();
+    if (location.hash === '#new' && !document.getElementById('new-quote-v2').open) document.getElementById('new-quote-v2').showModal();
   }
 
   function convertQuotationToOrder(quoteId) {
@@ -917,7 +1123,7 @@
   }
 
   const QUOTE_SPEC_FIELDS = {
-    units: 'Unit Nos', machinePosition: 'Machine position', passengerCapacity: 'Passenger capacity', weightKg: 'Capacity (kg)',
+    units: 'Unit Nos', persons: 'Persons', kg: 'Capacity (kg)', machinePosition: 'Machine position', passengerCapacity: 'Passenger capacity', weightKg: 'Capacity (kg)',
     floors: 'Floor designation', stops: 'Stops', openings: 'Openings', motorType: 'Motor type', motorCapacityKw: 'Motor capacity',
     driveControl: 'Drive / controller', speedMps: 'Speed', accessibility: 'Accessibility', operation: 'Operation', makeRoping: 'Make / roping',
     minimumFloorToFloorMm: 'Minimum floor-to-floor', overheadMm: 'Overhead', pitDepthMm: 'Pit depth', shaftWalls: 'Shaft walls',
@@ -950,11 +1156,11 @@
     return `${chunks.join(' ')} rupees only`;
   }
 
-  function quoteFieldMarkup(path, label, value, type = 'text') {
+  function quoteFieldMarkup(path, label, value, type = 'text', attributes = '') {
     const safePath = escapeHtml(path);
     const content = type === 'textarea'
       ? `<textarea data-quote-path="${safePath}" rows="2" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">${escapeHtml(value ?? '')}</textarea>`
-      : `<input data-quote-path="${safePath}" type="${type}" value="${escapeHtml(value ?? '')}" class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">`;
+      : `<input data-quote-path="${safePath}" type="${type}" value="${escapeHtml(value ?? '')}" ${attributes} class="w-full rounded border border-border px-gutter-md py-gutter-sm font-body text-body-md">`;
     return `<label class="block font-caption text-caption-sm">${escapeHtml(label)}${content}</label>`;
   }
 
@@ -998,27 +1204,48 @@
     const leadCustomer = lead ? Store.get('customers', lead.customerId) : null;
     const content = document.getElementById('quotation-editor-content');
     if (!content || (quoteId && !quote)) return;
-    const template = Store.get('settings', 'settings')?.quotationTemplate || {};
+    const editorSettings = Store.get('settings', 'settings') || {};
+    const template = editorSettings.quotationTemplate || {};
+    const configuredLiftTypes = Array.isArray(editorSettings.specOptions?.liftType) ? editorSettings.specOptions.liftType : [];
+    const configuredPresets = Array.isArray(editorSettings.liftPresets) ? editorSettings.liftPresets : [];
     const current = quote || {
       customer: leadCustomer?.name || lead?.name || '', customerId: lead?.customerId || '', site: lead?.siteAddress || lead?.site || '',
-      liftType: lead?.liftType || 'Passenger MRL', capacity: lead?.capacity || '8 Pax', floors: lead?.stops ? `G+${Number(lead.stops) - 1}` : 'G+4',
+      liftType: lead?.liftType || configuredLiftTypes[0] || '', capacity: lead?.capacity || '8 Pax', floors: lead?.stops ? `G+${Number(lead.stops) - 1}` : 'G+4',
       stops: lead?.stops || 5, doors: lead?.doors || '', spec: {}, design: {}, features: {}, options: template.options || [],
       pricing: { package: 'Standard', basePrice: 0, qty: 1, optionsTotal: 0, discount: 0, gstPct: 18 },
       terms: { payment: template.paymentTerms || [], validityDays: 30, deliveryWeeks: 15, freeMaintMonths: 12, notes: template.notes || [] }, status: 'Draft'
     };
     const price = current.pricing || { basePrice: current.basic || 0, qty: current.quantity || 1, discount: current.discount || 0, gstPct: current.gst ?? 18 };
+    const savedSpec = current.spec || {};
+    const isGoodsLift = /goods/i.test(current.liftType || '');
+    const floorDesignation = String(savedSpec.floorDesignation ?? savedSpec.floors ?? current.floors ?? '');
+    const parsedPersons = isGoodsLift ? '' : (Number(String(savedSpec.persons ?? savedSpec.passengerCapacity ?? current.capacity ?? '').match(/^\s*(\d+)/)?.[1]) || '');
+    const computedStops = QuoteCalc.stopsFromFloors(floorDesignation);
+    const calculatedKg = isGoodsLift
+      ? Number(String(current.capacity || '').match(/\d+(?:\.\d+)?/)?.[0]) || ''
+      : (parsedPersons ? QuoteCalc.personsToKg(parsedPersons) : '');
+    const savedKg = savedSpec.kg ?? savedSpec.weightKg;
+    const shownKg = savedKg !== undefined && savedKg !== '' ? savedKg : calculatedKg;
+    const savedStops = savedSpec.stops;
+    const shownStops = savedStops !== undefined && savedStops !== '' ? savedStops : (computedStops ?? current.stops ?? '');
+    const savedOpenings = savedSpec.openings;
+    const shownOpenings = savedOpenings !== undefined && savedOpenings !== '' ? savedOpenings : (computedStops ?? shownStops);
+    const differs = (saved, calculated) => saved !== undefined && saved !== '' && (calculated === '' || Number(saved) !== Number(calculated));
+    const manualAttr = (saved, calculated) => differs(saved, calculated) ? 'data-manual="1"' : '';
     const heading = document.getElementById('quotation-editor-title');
     const quoteNumber = current.refNo || 'Assigned on save';
     const revision = (current.revisions || []).length;
     if (heading) heading.textContent = quote ? `${quoteNumber} · ${current.status === 'Sent' ? `Revision R${revision + 1}` : revision ? `Revision R${revision}` : current.version || 'Original'}` : 'New Lift Quotation';
-    const specMarkup = Object.entries(QUOTE_SPEC_FIELDS).map(([key, label]) => quoteFieldMarkup(`spec.${key}`, label, current.spec?.[key] ?? '', ['units','stops','openings','weightKg'].includes(key) ? 'number' : 'text')).join('');
+    const derivedSpecKeys = new Set(['persons', 'kg', 'weightKg', 'floors', 'floorDesignation', 'stops', 'openings']);
+    derivedSpecKeys.add('passengerCapacity');
+    const specMarkup = Object.entries(QUOTE_SPEC_FIELDS).filter(([key]) => !derivedSpecKeys.has(key)).map(([key, label]) => quoteFieldMarkup(`spec.${key}`, label, current.spec?.[key] ?? '', ['units'].includes(key) ? 'number' : 'text')).join('');
     const designMarkup = Object.entries(QUOTE_DESIGN_FIELDS).map(([key, label]) => quoteFieldMarkup(`design.${key}`, label, current.design?.[key] ?? '', 'text')).join('');
     const options = (current.options?.length ? current.options : template.options || []).map((item, index) => `<div class="grid grid-cols-[1fr_150px_auto] items-center gap-gutter-md rounded border border-border p-gutter-md"><span class="font-body text-body-md">${escapeHtml(item.name)}</span><label class="font-caption text-caption-sm">Price<input data-option-price="${index}" type="number" min="0" value="${Number(item.price || 0)}" class="mt-gutter-xs w-full rounded border border-border px-gutter-md py-gutter-sm"></label><label class="flex items-center gap-gutter-sm font-caption text-caption-sm"><input type="checkbox" data-option-index="${index}" ${item.selected ? 'checked' : ''} class="rounded border-border text-primary">Include</label></div>`).join('');
     const paymentRows = (current.terms?.payment || template.paymentTerms || []).map((item, index) => `<div class="grid grid-cols-[130px_1fr] gap-gutter-md">${quoteFieldMarkup(`terms.payment.${index}.percent`, 'Payment %', item.percent, 'number')}${quoteFieldMarkup(`terms.payment.${index}.description`, 'Milestone', item.description)}</div>`).join('');
     const today = new Date(); const valid = current.validUntil || new Date(today.getTime() + 30 * 86400000).toISOString().slice(0, 10);
     const quoteNo = current.refNo || `VTS/NI/${today.getFullYear()}/Q${String((Number(Store.get('settings', 'settings')?.counters?.QT) || 0) + 1).padStart(4, '0')}`;
     content.innerHTML = `
-      <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-lg"><div class="flex flex-wrap items-center justify-between gap-gutter-md"><div><h2 class="font-body text-body-md font-semibold">Customer and quotation</h2><p class="font-caption text-caption-sm text-on-surface-muted">${escapeHtml(quoteNo)} · Valid until ${escapeHtml(valid)}</p></div><select id="qe-status" class="rounded border border-border px-gutter-md py-gutter-sm"><option>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select></div><div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">${quoteFieldMarkup('customer','Customer',current.customer)}${quoteFieldMarkup('site','Site / location',current.site)}<label class="block font-caption text-caption-sm">Lift type<select id="qe-lift-type" data-quote-path="liftType" class="w-full rounded border border-border px-gutter-md py-gutter-sm">${['Passenger MRL','Hospital','Goods','Home'].map(type => `<option ${String(current.liftType).toLowerCase().includes(type.toLowerCase().split(' ')[0]) ? 'selected' : ''}>${type}</option>`).join('')}</select></label>${quoteFieldMarkup('capacity','Passenger capacity',current.capacity)}${quoteFieldMarkup('floors','Floor designation',current.spec?.floorDesignation || current.floors)}${quoteFieldMarkup('doors','Door configuration',current.doors || current.design?.doorOperation)}${quoteFieldMarkup('pricing.qty','Quantity',price.qty || 1,'number')}</div><label class="block font-caption text-caption-sm">Lift preset<select id="qe-preset" class="mt-gutter-xs w-full md:w-96 rounded border border-border px-gutter-md py-gutter-sm"><option value="">Choose preset to auto-fill</option><option>Passenger MRL</option><option>Hospital</option><option>Goods</option><option>Home</option></select></label></section>
+      <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-lg"><div class="flex flex-wrap items-center justify-between gap-gutter-md"><div><h2 class="font-body text-body-md font-semibold">Customer and quotation</h2><p class="font-caption text-caption-sm text-on-surface-muted">${escapeHtml(quoteNo)} · Valid until ${escapeHtml(valid)}</p></div><select id="qe-status" class="rounded border border-border px-gutter-md py-gutter-sm"><option>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select></div><div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">${quoteFieldMarkup('customer','Customer',current.customer)}${quoteFieldMarkup('site','Site / location',current.site)}<label class="block font-caption text-caption-sm">Lift type<select id="qe-lift-type" data-quote-path="liftType" class="w-full rounded border border-border px-gutter-md py-gutter-sm">${configuredLiftTypes.map(type => `<option value="${escapeHtml(type)}" ${String(current.liftType) === String(type) ? 'selected' : ''}>${escapeHtml(type)}</option>`).join('')}</select></label>${quoteFieldMarkup('spec.persons','Persons',parsedPersons,'number',manualAttr(savedSpec.persons, parsedPersons))}${quoteFieldMarkup('spec.kg','Capacity (kg)',shownKg,'number',manualAttr(savedKg, calculatedKg))}${quoteFieldMarkup('spec.floorDesignation','Floor designation',floorDesignation,'text')}${quoteFieldMarkup('spec.stops','Stops',shownStops,'number',manualAttr(savedStops, computedStops))}${quoteFieldMarkup('spec.openings','Openings',shownOpenings,'number',manualAttr(savedOpenings, computedStops))}${quoteFieldMarkup('doors','Door configuration',current.doors || current.design?.doorOperation)}${quoteFieldMarkup('pricing.qty','Quantity',price.qty || 1,'number')}</div><label class="block font-caption text-caption-sm">Lift preset<select id="qe-preset" class="mt-gutter-xs w-full md:w-96 rounded border border-border px-gutter-md py-gutter-sm"><option value="">Choose preset to auto-fill</option>${configuredPresets.map((preset, index) => `<option value="${index}">${escapeHtml(preset.name || `${preset.liftType} · ${preset.persons} persons`)}</option>`).join('')}</select></label></section>
       <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-md"><div><h2 class="font-body text-body-md font-semibold">Specification</h2><p class="font-caption text-caption-sm text-on-surface-muted">Technical and site dimensions from the specification sheet.</p></div><div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">${specMarkup}</div></section>
       <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-md"><div><h2 class="font-body text-body-md font-semibold">Design and Doors</h2><p class="font-caption text-caption-sm text-on-surface-muted">Cabin, operating panel, display and door finishes.</p></div><div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">${designMarkup}</div></section>
       <section class="rounded-md border border-border bg-surface p-gutter-xl shadow-sm space-y-gutter-lg"><h2 class="font-body text-body-md font-semibold">Features</h2><div><h3 class="font-caption text-caption-sm mb-gutter-sm">Safety features</h3><div id="qe-safety" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm"></div></div><div><h3 class="font-caption text-caption-sm mb-gutter-sm">Standard features</h3><div id="qe-standard" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm"></div></div><div class="space-y-gutter-sm"><h3 class="font-caption text-caption-sm">Optional features</h3>${options}</div></section>
@@ -1031,56 +1258,59 @@
     renderQuoteChecklists(document.getElementById('qe-safety'), current, 'safety', featureDefaults);
     renderQuoteChecklists(document.getElementById('qe-standard'), current, 'standard', standardDefaults);
     document.getElementById('qe-print-link').href = quote ? `quotation_print_v2.html?id=${encodeURIComponent(quote.id)}` : '#';
-    const mergePreset = (liftType, floors) => {
-      const floorMatch = String(floors || 'G+4').match(/\d+/g) || ['4'];
-      const stops = Math.max(1, Number(floorMatch.at(-1)) + 1);
-      const preset = {
-        'Passenger MRL': { passengerCapacity: '8 persons', weightKg: 544, motorType: 'Gearless Machine' },
-        Hospital: { passengerCapacity: '13 persons', weightKg: 884, motorType: 'Gearless Machine' },
-        Goods: { passengerCapacity: '1000 kg', weightKg: 1000, motorType: 'Geared / Gearless as specified' },
-        Home: { passengerCapacity: '4 persons', weightKg: 272, motorType: 'Gearless Machine' }
-      }[liftType] || {};
-      const defaultSpec = {
-        units: 1, machinePosition: 'Machine Room Less', motorCapacityKw: '4.9 kW / 6.568 HP',
-        driveControl: 'Arkel Monoblock, cloud support compatible with regenerative drive', speedMps: '1.0 m/s',
-        accessibility: 'One Side', operation: 'Full Collective Simplex Serial Communication', makeRoping: 'USHA Martine / 2:1',
-        minimumFloorToFloorMm: '2600 mm', overheadMm: '4500 mm', pitDepthMm: '1500 mm', shaftWalls: 'RCC / Brick',
-        shaftAvailable: 'Brick', shaftWidthMm: '1250 mm', shaftDepthMm: '1250 mm', travelM: '17.5 m', ...preset
-      };
-      const defaultDesign = {
-        cabinSize: '840 × 1150 × 2140 mm', cabinFinish: 'Stainless steel', rearPanels: 'SS Hairline & Mirror',
-        sidePanels: 'SS Hairline', flooring: '18 mm recess for granite supplied and fixed by customer',
-        falseCeiling: 'SS Hairline', illumination: 'LED lighting', ventilation: 'Blower',
-        carOperatingPanel: 'Stainless steel push-button panel', landingOperatingPanel: 'Stainless steel call panel',
-        display: 'Dot-matrix car and landing displays', doorOperation: 'Automatic telescopic left opening',
-        doorClearWidthMm: '700 mm', doorClearHeightMm: '2000 mm', doorFinish: 'SS Hairline', doorStyle: 'Glass door with frame'
-      };
+    const mergePreset = (presetIndex, floors) => {
+      const preset = configuredPresets[Number(presetIndex)];
+      if (!preset) return;
+      const floorText = floors || 'G+4';
+      const stops = QuoteCalc.stopsFromFloors(floorText);
       const set = (selector, value) => { const node = content.querySelector(selector); if (node && value != null) node.value = value; };
-      set('[data-quote-path="spec.floors"]', floors || 'G+4'); set('[data-quote-path="spec.floorDesignation"]', floors || 'G+4');
-      set('[data-quote-path="spec.stops"]', stops); set('[data-quote-path="spec.openings"]', stops);
-      Object.entries(defaultSpec).forEach(([key, value]) => set(`[data-quote-path="spec.${key}"]`, value));
-      Object.entries(defaultDesign).forEach(([key, value]) => set(`[data-quote-path="design.${key}"]`, value));
-      set('[data-quote-path="capacity"]', preset.passengerCapacity || '8 persons');
-      const doors = content.querySelector('[data-quote-path="doors"]'); if (doors) doors.value = 'Automatic telescopic left opening';
-      set('[data-quote-path="liftType"]', liftType); updateQuotePreview();
+      const setAutomatic = (path, value) => {
+        const node = content.querySelector(`[data-quote-path="${path}"]`);
+        if (node && node.dataset.manual !== '1') node.value = value ?? '';
+      };
+      setAutomatic('spec.floorDesignation', floorText);
+      setAutomatic('spec.stops', stops);
+      setAutomatic('spec.openings', stops);
+      setAutomatic('spec.persons', preset.persons);
+      setAutomatic('spec.kg', preset.kg);
+      set('[data-quote-path="spec.floors"]', floorText);
+      set('[data-quote-path="spec.passengerCapacity"]', `${preset.persons} persons`);
+      set('[data-quote-path="spec.motorCapacityKw"]', `${preset.motorKw} kW`);
+      set('[data-quote-path="spec.speedMps"]', `${preset.speedMps} m/s`);
+      set('[data-quote-path="spec.shaftWidthMm"]', `${preset.shaftWidthMm} mm`);
+      set('[data-quote-path="spec.shaftDepthMm"]', `${preset.shaftDepthMm} mm`);
+      set('[data-quote-path="spec.pitDepthMm"]', `${preset.pitDepthMm} mm`);
+      set('[data-quote-path="spec.overheadMm"]', `${preset.overheadMm} mm`);
+      set('[data-quote-path="spec.minimumFloorToFloorMm"]', `${preset.floorToFloorMm} mm`);
+      set('[data-quote-path="design.cabinSize"]', `${preset.cabinWidthMm} × ${preset.cabinDepthMm} × ${preset.cabinHeightMm} mm`);
+      set('[data-quote-path="design.doorClearWidthMm"]', `${preset.doorWidthMm} mm`);
+      set('[data-quote-path="design.doorClearHeightMm"]', `${preset.doorHeightMm} mm`);
+      set('[data-quote-path="liftType"]', preset.liftType);
+      updateQuotePreview();
     };
-    content.querySelector('#qe-preset').addEventListener('change', event => mergePreset(event.target.value, content.querySelector('[data-quote-path="floors"]')?.value));
-    content.querySelector('[data-quote-path="floors"]').addEventListener('input', event => {
-      const floorDigits = String(event.target.value).match(/\d+/g) || ['4'];
-      const stops = Math.max(1, Number(floorDigits.at(-1)) + 1);
-      const floor = content.querySelector('[data-quote-path="spec.floorDesignation"]'); if (floor) floor.value = event.target.value;
-      ['spec.floors', 'spec.stops', 'spec.openings'].forEach((path, index) => {
-        const field = content.querySelector(`[data-quote-path="${path}"]`); if (field) field.value = index ? stops : event.target.value;
+    content.querySelector('#qe-preset').addEventListener('change', event => mergePreset(event.target.value, content.querySelector('[data-quote-path="spec.floorDesignation"]')?.value));
+    const setAutomatic = (path, value) => {
+      const field = content.querySelector(`[data-quote-path="${path}"]`);
+      if (field && field.dataset.manual !== '1') field.value = value ?? '';
+    };
+    const updateKgFromPersons = () => {
+      if (/goods/i.test(content.querySelector('#qe-lift-type')?.value || '')) return;
+      const persons = content.querySelector('[data-quote-path="spec.persons"]')?.value;
+      setAutomatic('spec.kg', QuoteCalc.personsToKg(persons));
+    };
+    const updateStopsFromFloors = () => {
+      const stops = QuoteCalc.stopsFromFloors(content.querySelector('[data-quote-path="spec.floorDesignation"]')?.value || '');
+      setAutomatic('spec.stops', stops);
+      setAutomatic('spec.openings', stops);
+    };
+    content.querySelectorAll(['[data-quote-path="spec.persons"]','[data-quote-path="spec.kg"]','[data-quote-path="spec.floorDesignation"]','[data-quote-path="spec.stops"]','[data-quote-path="spec.openings"]'].join(',')).forEach(field => {
+      field.addEventListener('input', event => {
+        event.currentTarget.dataset.manual = '1';
+        if (event.currentTarget.dataset.quotePath === 'spec.persons') updateKgFromPersons();
+        if (event.currentTarget.dataset.quotePath === 'spec.floorDesignation') updateStopsFromFloors();
       });
     });
-    content.querySelector('[data-quote-path="capacity"]').addEventListener('input', event => {
-      const persons = Number(String(event.target.value).match(/\d+/)?.[0]);
-      if (!persons || /kg/i.test(event.target.value)) return;
-      const passenger = content.querySelector('[data-quote-path="spec.passengerCapacity"]');
-      const weight = content.querySelector('[data-quote-path="spec.weightKg"]');
-      if (passenger) passenger.value = `${persons} persons`;
-      if (weight) weight.value = persons * 68;
-    });
+    content.querySelector('#qe-lift-type')?.addEventListener('change', updateKgFromPersons);
     content.querySelector('[data-quote-path="pricing.qty"]').addEventListener('input', event => {
       const units = content.querySelector('[data-quote-path="spec.units"]');
       if (units) units.value = Math.max(1, Number(event.target.value) || 1);
@@ -1094,7 +1324,7 @@
         const parts = input.dataset.quotePath.split('.'); let cursor = values;
         parts.forEach((part, index) => {
           if (index === parts.length - 1) {
-            const parsed = input.type === 'number' ? Number(input.value || 0) : input.value.trim();
+            const parsed = input.type === 'number' ? (input.value.trim() === '' ? '' : Number(input.value)) : input.value.trim();
             if (parts[0] === 'terms' && parts[1] === 'payment') {
               cursor[part] = parsed;
             } else cursor[part] = parsed;
@@ -1106,6 +1336,22 @@
         });
       });
       const spec = { ...(quote?.spec || {}), ...(values.spec || {}) };
+      const floorText = String(spec.floorDesignation ?? spec.floors ?? '').trim().toUpperCase();
+      const computedStopsForSave = QuoteCalc.stopsFromFloors(floorText);
+      spec.floorDesignation = floorText;
+      spec.floors = floorText;
+      const isGoodsForSave = /goods/i.test(values.liftType || current.liftType || '');
+      const kgInputManual = content.querySelector('[data-quote-path="spec.kg"]')?.dataset.manual === '1';
+      const stopsInputManual = content.querySelector('[data-quote-path="spec.stops"]')?.dataset.manual === '1';
+      const openingsInputManual = content.querySelector('[data-quote-path="spec.openings"]')?.dataset.manual === '1';
+      const personsForSave = Number(spec.persons) > 0 ? Number(spec.persons) : '';
+      const kgForSave = spec.kg === '' || spec.kg == null ? (kgInputManual || isGoodsForSave ? '' : QuoteCalc.personsToKg(personsForSave) ?? '') : Number(spec.kg);
+      spec.persons = personsForSave;
+      spec.kg = kgForSave;
+      if (kgForSave !== '') spec.weightKg = kgForSave;
+      if (!isGoodsForSave && personsForSave !== '') spec.passengerCapacity = `${personsForSave} persons`;
+      if ((spec.stops === '' || spec.stops == null) && !stopsInputManual && computedStopsForSave != null) spec.stops = computedStopsForSave;
+      if ((spec.openings === '' || spec.openings == null) && !openingsInputManual && spec.stops !== '' && spec.stops != null) spec.openings = spec.stops;
       const design = { ...(quote?.design || {}), ...(values.design || {}) };
       const optionsSaved = [...content.querySelectorAll('[data-option-price]')].map(input => {
         const index = Number(input.dataset.optionPrice); const item = current.options?.[index] || template.options[index];
@@ -1139,8 +1385,8 @@
         ...current, ...values, id, refNo, validUntil: current.validUntil || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
         leadId: current.leadId || lead?.id || '', customerId: current.customerId || lead?.customerId || '', customer: customer?.name || customerName,
         site: values.site || current.site || '', liftType: values.liftType || current.liftType || 'Passenger MRL',
-        capacity: values.capacity || current.capacity || spec.passengerCapacity || '', floors: spec.floorDesignation || spec.floors || current.floors || '',
-        stops: Number(spec.stops || current.stops || 0), doors: values.doors || design.doorOperation || current.doors || '', quantity: qty,
+        capacity: isGoodsForSave ? (kgForSave === '' ? current.capacity || '' : `${kgForSave} kg`) : (personsForSave === '' ? current.capacity || '' : `${personsForSave} persons`), floors: floorText || current.floors || '',
+        stops: spec.stops === '' || spec.stops == null ? '' : Number(spec.stops), doors: values.doors || design.doorOperation || current.doors || '', quantity: qty,
         spec, design, features: featureGroups, options: optionsSaved,
         pricing: { package: document.getElementById('q-package').value, basePrice, qty, optionsTotal, discount, gstPct, net, final, inWords: amountInWordsIndian(final) },
         basic: basePrice, discount, gst: gstPct, final, status: status.value,
@@ -1161,9 +1407,66 @@
     const editor = document.getElementById('quotation-template-json');
     if (!editor) return;
     const settings = Store.get('settings', 'settings') || {};
-    editor.value = JSON.stringify(settings.quotationTemplate || {}, null, 2);
     const allowed = Auth.can('settings', 'edit');
     editor.readOnly = !allowed;
+    let quotationTemplate = settings.quotationTemplate || {};
+    const writeTextAreaLines = (selector, values) => { const node = document.querySelector(selector); if (node) node.value = (values || []).join('\n'); };
+    const esc = value => escapeHtml(value == null ? '' : String(value));
+    const addRow = (container, kind, record = {}) => {
+      const row = document.createElement('div');
+      row.className = 'grid gap-2 rounded border border-border p-3 md:grid-cols-4';
+      if (kind === 'preset') {
+        row.innerHTML = `<input data-preset-field="liftType" aria-label="Preset lift type" placeholder="Lift type" class="rounded border border-border px-2 py-2 text-sm md:col-span-2" value="${esc(record.liftType || record.name)}"><input data-preset-field="persons" aria-label="Persons" type="number" placeholder="Persons" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.persons)}"><input data-preset-field="kg" aria-label="Capacity kg" type="number" placeholder="kg" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.kg)}"><input data-preset-field="cabinWidthMm" aria-label="Cabin width mm" type="number" placeholder="Cabin W mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.cabinWidthMm)}"><input data-preset-field="cabinDepthMm" aria-label="Cabin depth mm" type="number" placeholder="Cabin D mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.cabinDepthMm)}"><input data-preset-field="cabinHeightMm" aria-label="Cabin height mm" type="number" placeholder="Cabin H mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.cabinHeightMm)}"><input data-preset-field="doorWidthMm" aria-label="Door width mm" type="number" placeholder="Door W mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.doorWidthMm)}"><input data-preset-field="doorHeightMm" aria-label="Door height mm" type="number" placeholder="Door H mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.doorHeightMm)}"><input data-preset-field="motorKw" aria-label="Motor kW" type="number" step="0.1" placeholder="Motor kW" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.motorKw)}"><input data-preset-field="speedMps" aria-label="Speed m/s" type="number" step="0.1" placeholder="Speed m/s" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.speedMps)}"><input data-preset-field="shaftWidthMm" aria-label="Shaft width mm" type="number" placeholder="Shaft W mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.shaftWidthMm)}"><input data-preset-field="shaftDepthMm" aria-label="Shaft depth mm" type="number" placeholder="Shaft D mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.shaftDepthMm)}"><input data-preset-field="pitDepthMm" aria-label="Pit mm" type="number" placeholder="Pit mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.pitDepthMm)}"><input data-preset-field="overheadMm" aria-label="Overhead mm" type="number" placeholder="Overhead mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.overheadMm)}"><input data-preset-field="floorToFloorMm" aria-label="Floor to floor mm" type="number" placeholder="Floor-to-floor mm" class="rounded border border-border px-2 py-2 text-sm" value="${esc(record.floorToFloorMm)}"><button type="button" data-remove-quotation-row class="rounded bg-status-danger-bg px-3 py-2 text-status-danger-text md:col-span-4">Remove preset</button>`;
+      } else {
+        row.innerHTML = `<input data-row-name aria-label="Name" placeholder="Name" class="rounded border border-border px-3 py-2 text-sm md:col-span-3" value="${esc(record.name)}"><input data-row-price aria-label="Price rupees" type="number" min="0" placeholder="Price ₹" class="rounded border border-border px-3 py-2 text-sm" value="${esc(record.price)}"><button type="button" data-remove-quotation-row class="rounded bg-status-danger-bg px-3 py-2 text-status-danger-text md:col-span-4">Remove</button>`;
+      }
+      row.querySelectorAll('input,button').forEach(control => { control.disabled = !allowed; });
+      container.append(row);
+    };
+    const renderRows = (selector, kind, values) => { const container = document.querySelector(selector); if (!container) return; container.replaceChildren(); (values || []).forEach(item => addRow(container, kind, item)); };
+    const setPanel = name => document.querySelectorAll('[data-quotation-panel]').forEach(panel => { panel.hidden = panel.dataset.quotationPanel !== name; });
+    document.querySelectorAll('[data-quotation-tab]').forEach(tab => tab.addEventListener('click', () => setPanel(tab.dataset.quotationTab)));
+    document.querySelectorAll('[data-add-quotation-row]').forEach(button => button.addEventListener('click', () => {
+      const kind = button.dataset.addQuotationRow;
+      const container = document.querySelector(`[data-quotation-rows="${kind === 'preset' ? 'presets' : kind === 'feature' ? 'features' : 'prices'}"]`);
+      if (container) addRow(container, kind, {});
+    }));
+    document.getElementById('quotation-template-section')?.addEventListener('click', event => { if (event.target.closest('[data-remove-quotation-row]')) event.target.closest('.grid')?.remove(); });
+    const company = quotationTemplate.company || {};
+    document.querySelectorAll('[data-template-company]').forEach(input => { input.value = company[input.dataset.templateCompany] || ''; input.disabled = !allowed; });
+    const intro = document.querySelector('[data-template-text="introLetter"]'); if (intro) { intro.value = (quotationTemplate.introLetter || []).join('\n'); intro.disabled = !allowed; }
+    writeTextAreaLines('[data-spec-option="liftType"]', settings.specOptions?.liftType);
+    writeTextAreaLines('[data-spec-option="passengerCapacity"]', settings.specOptions?.passengerCapacity);
+    document.querySelectorAll('[data-spec-option]').forEach(input => { input.disabled = !allowed; });
+    renderRows('[data-quotation-rows="presets"]', 'preset', settings.liftPresets || []);
+    renderRows('[data-quotation-rows="features"]', 'feature', settings.optionalFeatures || quotationTemplate.options || []);
+    renderRows('[data-quotation-rows="prices"]', 'price', settings.priceList || []);
+    document.querySelectorAll('[data-quotation-rows] input, [data-add-quotation-row]').forEach(input => { input.disabled = !allowed; });
+    editor.value = JSON.stringify(quotationTemplate, null, 2);
+    document.getElementById('quotation-template-apply-json')?.addEventListener('click', () => {
+      if (!Auth.can('settings', 'edit')) return;
+      try {
+        const advanced = JSON.parse(editor.value);
+        if (!advanced || typeof advanced !== 'object' || Array.isArray(advanced)) throw new Error('Template must be a JSON object.');
+        quotationTemplate = advanced;
+        document.querySelectorAll('[data-template-company]').forEach(input => { input.value = advanced.company?.[input.dataset.templateCompany] || ''; });
+        const introInput = document.querySelector('[data-template-text="introLetter"]');
+        if (introInput) introInput.value = (advanced.introLetter || []).join('\n');
+        document.querySelectorAll('[data-spec-option]').forEach(input => {
+          const values = advanced.specOptions?.[input.dataset.specOption] || [];
+          input.value = values.join('\n');
+        });
+        renderRows('[data-quotation-rows="presets"]', 'preset', advanced.liftPresets || []);
+        renderRows('[data-quotation-rows="features"]', 'feature', advanced.options || []);
+        renderRows('[data-quotation-rows="prices"]', 'price', advanced.priceList || []);
+        document.querySelectorAll('[data-quotation-rows] input').forEach(input => { input.disabled = !allowed; });
+        const message = document.getElementById('quotation-template-message');
+        if (message) { message.textContent = 'JSON loaded into the form. Save Changes to store it.'; message.className = 'font-caption text-caption-sm text-on-surface-muted'; }
+      } catch (error) {
+        const message = document.getElementById('quotation-template-message');
+        if (message) { message.textContent = error instanceof SyntaxError ? 'Template JSON is invalid. Check the brackets and commas.' : error.message; message.className = 'font-caption text-caption-sm text-status-danger-text'; }
+      }
+    });
     const button = document.getElementById('quotation-template-save');
     if (button) {
       button.hidden = !allowed;
@@ -1171,9 +1474,26 @@
         const message = document.getElementById('quotation-template-message');
         if (!Auth.can('settings', 'edit')) return;
         try {
-          const quotationTemplate = JSON.parse(editor.value);
-          if (!quotationTemplate || typeof quotationTemplate !== 'object' || Array.isArray(quotationTemplate)) throw new Error('Template must be a JSON object.');
-          Store.update('settings', 'settings', { quotationTemplate });
+          const advancedTemplate = JSON.parse(editor.value);
+          if (!advancedTemplate || typeof advancedTemplate !== 'object' || Array.isArray(advancedTemplate)) throw new Error('Template must be a JSON object.');
+          quotationTemplate = advancedTemplate;
+          quotationTemplate.company = { ...(quotationTemplate.company || {}) };
+          document.querySelectorAll('[data-template-company]').forEach(input => { quotationTemplate.company[input.dataset.templateCompany] = input.value.trim(); });
+          const introText = document.querySelector('[data-template-text="introLetter"]')?.value || '';
+          quotationTemplate.introLetter = introText.split('\n').map(line => line.trim()).filter(Boolean);
+          const specOptions = {};
+          document.querySelectorAll('[data-spec-option]').forEach(input => { specOptions[input.dataset.specOption] = input.value.split('\n').map(line => line.trim()).filter(Boolean); });
+          if (!specOptions.liftType.length || !specOptions.passengerCapacity.length) throw new Error('Add at least one lift type and one passenger capacity.');
+          const readRows = selector => [...document.querySelectorAll(`${selector} > .grid`)].map(row => ({ name: row.querySelector('[data-row-name]')?.value.trim() || '', price: Number(row.querySelector('[data-row-price]')?.value || 0) })).filter(item => item.name);
+          const liftPresets = [...document.querySelectorAll('[data-quotation-rows="presets"] > .grid')].map(row => {
+            const preset = {}; row.querySelectorAll('[data-preset-field]').forEach(input => { const field = input.dataset.presetField; preset[field] = ['liftType'].includes(field) ? input.value.trim() : (input.value === '' ? '' : Number(input.value)); });
+            preset.name = `${preset.liftType || ''} — ${preset.persons || 0} persons`; return preset;
+          }).filter(preset => preset.liftType && Number(preset.persons) > 0);
+          const optionalFeatures = readRows('[data-quotation-rows="features"]').map(item => ({ ...item, selected: false }));
+          quotationTemplate.options = optionalFeatures.map(item => ({ ...item }));
+          const priceList = readRows('[data-quotation-rows="prices"]');
+          Store.update('settings', 'settings', { quotationTemplate, specOptions, liftPresets, optionalFeatures, priceList });
+          editor.value = JSON.stringify(quotationTemplate, null, 2);
           message.textContent = 'Quotation template saved.';
           message.className = 'font-caption text-caption-sm text-status-success-text';
         } catch (error) {
@@ -1198,7 +1518,7 @@
     const dateLabel = value => value ? new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
     const empty = value => value == null || String(value).trim() === '';
     const labelFor = (key, labels) => labels[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, letter => letter.toUpperCase());
-    const specEntries = Object.entries(spec).filter(([key, value]) => key !== 'floorDesignation' && !empty(value));
+    const specEntries = Object.entries(spec).filter(([key, value]) => key !== 'floorDesignation' && key !== 'floors' && !(key === 'weightKg' && !empty(spec.kg)) && !(key === 'passengerCapacity' && !empty(spec.persons)) && !empty(value));
     const designEntries = Object.entries(design).filter(([, value]) => !empty(value));
     const fourColumnRows = (entries, labels) => {
       const rows = [];

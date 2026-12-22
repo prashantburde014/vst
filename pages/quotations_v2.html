@@ -96,7 +96,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <link rel="stylesheet" href="../css/demo.css">
   <script defer src="../js/checklist_template.js"></script>
   <script defer src="../js/store.js"></script>
-  <script defer src="../js/demo.js"></script>
+  <script defer src="../js/quotation_helpers.js"></script>
+  <script defer src="../js/demo.js?v=2"></script>
+  <script defer src="../js/quote_form_bind.js?v=2"></script>
 </head>
 <body class="auth-pending bg-canvas text-on-surface font-body antialiased">
   <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
@@ -126,12 +128,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <main class="flex-1 min-h-[calc(100vh-68px)] flex flex-col p-gutter-xl space-y-gutter-xl">
         <div class="flex flex-wrap items-center justify-between gap-gutter-md">
           <div><h1 class="font-title text-title-lg text-on-surface">Quotations</h1><p class="font-caption text-caption-sm text-on-surface-muted">Prepare, track, and manage customer quotations</p></div>
-          <button type="button" onclick="document.getElementById(&#39;new-quote-v2&#39;).showModal()" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">add</span>New Quotation</button>
+          <button type="button" onclick="openQuoteModalV2()" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary hover:bg-primary-hover text-on-primary font-body text-body-md font-medium"><span class="material-symbols-outlined text-[18px]">add</span>New Quotation</button>
         </div>
         <section class="grid grid-cols-3 gap-gutter-lg">
-          <article class="bg-kpi-indigo-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Total Quoted</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">₹ 78.5L</p></div><div class="w-10 h-10 rounded-full bg-kpi-indigo-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">description</span></div></article>
-          <article class="bg-kpi-green-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Accepted</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">14</p></div><div class="w-10 h-10 rounded-full bg-kpi-green-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">check_circle</span></div></article>
-          <article class="bg-kpi-cyan-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Pending Approval</p><p class="font-title text-title-lg tabular-nums mt-gutter-xs">9</p></div><div class="w-10 h-10 rounded-full bg-kpi-cyan-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">schedule</span></div></article>
+          <article class="bg-kpi-indigo-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Total Quoted</p><p id="quote-kpi-total" class="font-title text-title-lg tabular-nums mt-gutter-xs">₹ 0</p></div><div class="w-10 h-10 rounded-full bg-kpi-indigo-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">description</span></div></article>
+          <article class="bg-kpi-green-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Approved</p><p id="quote-kpi-approved" class="font-title text-title-lg tabular-nums mt-gutter-xs">0</p></div><div class="w-10 h-10 rounded-full bg-kpi-green-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">check_circle</span></div></article>
+          <article class="bg-kpi-cyan-bg rounded-md border border-border p-gutter-lg flex items-center justify-between"><div><p class="font-caption text-caption-sm text-on-surface-muted">Sent + Negotiation</p><p id="quote-kpi-sent" class="font-title text-title-lg tabular-nums mt-gutter-xs">0</p></div><div class="w-10 h-10 rounded-full bg-kpi-cyan-icon text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">schedule</span></div></article>
         </section>
 
         <section class="flex-1 min-h-[360px] flex flex-col bg-surface rounded-md border border-border shadow-sm overflow-hidden">
@@ -141,9 +143,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <colgroup><col class="w-[12%]"><col class="w-[18%]"><col class="w-[18%]"><col class="w-[16%]"><col class="w-[12%]"><col class="w-[12%]"><col class="w-[12%]"></colgroup>
             <thead><tr class="border-b border-border bg-surface-subtle"><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Quote No</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Customer</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Site</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Lift Type</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Amount</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Status</th><th class="px-gutter-lg py-gutter-md font-caption text-caption-sm text-on-surface-muted">Actions</th></tr></thead>
             <tbody id="quotes-tbody" class="divide-y divide-border h-full">
-              <tr onclick="window.location.href=&#39;quotation_editor_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium underline tabular-nums">QT-2048</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Lotus Corporate Park</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Andheri East, Mumbai</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">10-Pax MRL</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ 18,50,000</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">Sent</span></td></tr>
-              <tr onclick="window.location.href=&#39;quotation_editor_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium underline tabular-nums">QT-2047</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Surya Enclave</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Gangapur Rd, Nashik</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">8-Pax Passenger</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ 14,20,000</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-success-bg text-status-success-text font-caption text-caption-sm">Accepted</span></td></tr>
-              <tr onclick="window.location.href=&#39;quotation_editor_v2.html&#39;" class="cursor-pointer hover:bg-surface-subtle"><td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium underline tabular-nums">QT-2046</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">Kaveri Towers</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Indiranagar, Bengaluru</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">15-Pax Hospital</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ 24,80,000</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-warning-bg text-status-warning-text font-caption text-caption-sm">Draft</span></td></tr>
             </tbody>
           </table>
           </div>
@@ -156,18 +155,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <header class="quotation-dialog-header"><div><h2 class="font-title text-title-lg">New Quotation</h2><p class="font-caption text-caption-sm text-on-surface-muted">Configure the customer, lift and initial commercial estimate.</p></div><button type="button" onclick="closeQuoteModalV2()" aria-label="Close new quotation" class="quotation-close"><span class="material-symbols-outlined">close</span></button></header>
   <form id="new-quote-form-v2" onsubmit="event.preventDefault(); saveQuoteV2();" class="quotation-form">
     <section class="quotation-form-section"><div class="quotation-grid customer-site-grid">
-      <label class="quotation-field"><span class="quotation-field-label">Quote No</span><input id="quote-ref-no-v2" type="text" readonly aria-readonly="true"></label>
-      <label class="quotation-field"><span class="quotation-field-label">Valid Until</span><input id="quote-valid-until-v2" type="date" readonly aria-readonly="true"></label>
+      <label class="quotation-field quote-number-field"><span class="quotation-field-label">Quote No</span><input id="quote-ref-no-v2" type="text" readonly aria-readonly="true"></label>
+      <label class="quotation-field quote-valid-field"><span class="quotation-field-label">Valid Until</span><input id="quote-valid-until-v2" type="date" readonly aria-readonly="true"></label>
       <label class="quotation-field customer-field" for="quote-customer-v2"><span class="quotation-field-label">Customer <em>*</em></span><select id="quote-customer-v2" required autocomplete="organization"><option value="">Select customer</option></select></label>
       <label class="quotation-field site-field" for="quote-site-v2"><span class="quotation-field-label">Site <em>*</em></span><input id="quote-site-v2" type="text" required placeholder="Dharampeth, Nagpur"></label>
     </div></section>
     <section class="quotation-form-section"><div class="quotation-grid lift-commercial-grid">
-      <label class="quotation-field lift-field" for="quote-lift-v2"><span class="quotation-field-label">Lift Type <em>*</em></span><select id="quote-lift-v2" required><option>Passenger Lift (MRL)</option><option>Hospital Lift</option><option>Goods Lift</option><option>Residential Lift</option><option>Stretcher Lift</option></select></label>
-      <label class="quotation-field" for="quote-floors-v2"><span class="quotation-field-label">Floors</span><input id="quote-floors-v2" type="text" placeholder="G + 7"></label>
-      <label class="quotation-field" for="quote-cap-v2"><span class="quotation-field-label">Capacity</span><input id="quote-cap-v2" type="text" placeholder="8"></label>
+      <label class="quotation-field lift-field" for="quote-lift-v2"><span class="quotation-field-label">Lift Type <em>*</em></span><select id="quote-lift-v2" required><option>Passenger Lift (MRL)</option></select></label>
+      <label class="quotation-field" for="quote-floors-v2"><span class="quotation-field-label">Floors</span><select id="quote-floors-v2" aria-describedby="q-floors-hint"></select><input id="quote-floors-custom-v2" type="text" hidden placeholder="e.g. B2+G+10" aria-label="Custom floor designation"><small id="q-floors-hint" aria-live="polite" class="font-caption text-caption-sm text-on-surface-muted"></small></label>
+      <label class="quotation-field" for="quote-cap-v2"><span id="quote-capacity-label-v2" class="quotation-field-label">Capacity (persons)</span><select id="quote-cap-v2" aria-describedby="q-capacity-hint q-preset-hint"></select><input id="quote-cap-kg-v2" type="number" min="1" hidden placeholder="kg" aria-label="Capacity in kg"><small id="q-capacity-hint" aria-live="polite" class="font-caption text-caption-sm text-on-surface-muted"></small><small id="q-preset-hint" aria-live="polite" class="font-caption text-caption-sm text-on-surface-muted"></small></label>
       <label class="quotation-field" for="quote-qty-v2"><span class="quotation-field-label">Qty <em>*</em></span><input id="quote-qty-v2" type="number" required min="1" value="1"></label>
       <label class="quotation-field amount-field" for="quote-amount-v2"><span class="quotation-field-label">Base Price (&#8377;) <em>*</em></span><input id="quote-amount-v2" type="text" required inputmode="decimal" placeholder="16,50,000"></label>
-      <label class="quotation-field status-field" for="quote-status-v3"><span class="quotation-field-label">Status</span><select id="quote-status-v3"><option>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select></label>
+      <label class="quotation-field status-field" for="quote-status-v3"><span class="quotation-field-label">Status</span><select id="quote-status-v3" disabled><option selected>Draft</option><option>Sent</option><option>Negotiation</option><option>Approved</option><option>Rejected</option></select></label>
     </div></section>
     <section class="quotation-form-section quotation-payment-section"><div class="quotation-grid payment-grid">
       <label class="quotation-field remarks-field" for="quote-remarks-v3"><span class="quotation-field-label">Follow-up remarks</span><textarea id="quote-remarks-v3" rows="2" placeholder="Add commercial terms, site readiness notes, or next follow-up details..."></textarea></label>
@@ -175,6 +174,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <footer class="quotation-dialog-footer"><a href="quotation_editor_v2.html" class="quotation-editor-link">Open Detailed Editor <span class="material-symbols-outlined">arrow_forward</span></a><div class="quotation-footer-actions"><button type="button" onclick="closeQuoteModalV2()" class="quotation-cancel">Cancel</button><button type="submit" class="quotation-save">Save</button></div></footer>
   </form>
 </dialog>
+<style>
+  [hidden] { display:none!important; }
+  .lift-commercial-grid { grid-template-columns:1.4fr 1.2fr 1.3fr .8fr; align-items:start; }
+  .lift-commercial-grid .quotation-field-label { white-space:nowrap; }
+  .lift-commercial-grid .amount-field,.lift-commercial-grid .status-field { grid-column:span 2; }
+  .quotation-field small { display:block; min-height:16px; }
+  .customer-site-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .quote-number-field { grid-column:1 / -1; }
+  .quote-valid-field,.customer-field { grid-column:span 2; }
+  .site-field { grid-column:1 / -1; }
+  @media (max-width:640px) {
+    .lift-commercial-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .lift-commercial-grid .lift-field { grid-column:1 / -1; }
+    .lift-commercial-grid .amount-field,.lift-commercial-grid .status-field { grid-column:span 1; }
+    .customer-site-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .quote-number-field,.quote-valid-field,.customer-field,.site-field { grid-column:1 / -1; }
+  }
+</style>
 <dialog id="quote-pdf-preview" class="z-50 bg-surface border border-border rounded-md shadow-lg p-0 w-[min(96vw,1100px)] h-[90vh] backdrop:bg-on-surface/50">
   <section class="flex h-full flex-col"><header class="flex items-center gap-gutter-md border-b border-border p-gutter-md"><h2 id="quote-pdf-title" class="min-w-0 flex-1 truncate font-title text-title-lg"></h2><button id="quote-pdf-print" type="button" class="rounded bg-primary px-gutter-lg py-gutter-sm font-body text-body-md font-medium text-on-primary">Print / Save PDF</button><button id="quote-pdf-close" type="button" aria-label="Close quotation preview" class="flex h-10 w-10 items-center justify-center rounded text-on-surface-muted hover:bg-surface-subtle"><span class="material-symbols-outlined">close</span></button></header><iframe id="quote-pdf-frame" title="Quotation print preview" class="min-h-0 flex-1 w-full border-0"></iframe></section>
 </dialog>
@@ -205,25 +222,27 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </form>
   </dialog>
   <script>
+    const quoteDialogV2 = document.getElementById('new-quote-v2');
+    const nativeShowQuoteModalV2 = quoteDialogV2.showModal.bind(quoteDialogV2);
+    function prepareQuoteModalV2() {
+      const settings = Store.get('settings', 'settings') || {};
+      const nextQuoteId = (Number(settings.counters?.QT) || 0) + 1;
+      const quoteNo = `VTS/NI/${new Date().getFullYear()}/Q${String(nextQuoteId).padStart(4, '0')}`;
+      const validDate = new Date();
+      validDate.setDate(validDate.getDate() + 30);
+      const validUntil = `${validDate.getFullYear()}-${String(validDate.getMonth() + 1).padStart(2, '0')}-${String(validDate.getDate()).padStart(2, '0')}`;
+      document.getElementById('quote-ref-no-v2').value = quoteNo;
+      document.getElementById('quote-valid-until-v2').value = validUntil;
+    }
+    quoteDialogV2.showModal = function (...args) { prepareQuoteModalV2(); return nativeShowQuoteModalV2(...args); };
+    function openQuoteModalV2() { quoteDialogV2.showModal(); }
     function closeQuoteModalV2() {
-      document.getElementById('new-quote-v2').close();
+      quoteDialogV2.close();
       if (window.location.hash === '#new') history.replaceState(null, '', window.location.pathname);
     }
-    function saveQuoteV2() {
-      const tbody = document.getElementById('quotes-tbody');
-      const no = 'QT-' + (2049 + tbody.children.length - 3);
-      const customerSelect = document.getElementById('quote-customer-v2');
-      const cust = customerSelect.selectedOptions[0]?.textContent || '';
-      const site = document.getElementById('quote-site-v2').value.trim() || 'Nagpur';
-      const lift = document.getElementById('quote-lift-v2').value;
-      const amt = document.getElementById('quote-amount-v2').value.trim() || '16,50,000';
-      const tr = document.createElement('tr');
-      tr.innerHTML = `<td class="px-gutter-lg py-gutter-md font-body text-body-md text-primary font-medium tabular-nums">${no}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${cust}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">${site}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md">${lift}</td><td class="px-gutter-lg py-gutter-md font-body text-body-md tabular-nums">₹ ${amt}</td><td class="px-gutter-lg py-gutter-md"><span class="px-gutter-sm py-gutter-xs rounded-full bg-status-info-bg text-status-info-text font-caption text-caption-sm">Sent</span></td>`;
-      tbody.prepend(tr);
-      document.getElementById('new-quote-form-v2').reset();
-      closeQuoteModalV2();
-    }
-    if (window.location.hash === '#new') document.getElementById('new-quote-v2').showModal();
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.location.hash === '#new' && !quoteDialogV2.open) quoteDialogV2.showModal();
+    }, { once:true });
   </script>
 
 

@@ -20,6 +20,16 @@
     ['Door', 'F'], ['Electrical', 'G'], ['Wiring', 'G'],
     ['Testing & commissioning', 'H'], ['Statutory inspection', 'I'], ['Final handover', 'I']
   ];
+  const QUOTATION_SPEC_OPTION_DEFAULTS = {
+    passengerCapacity: [4, 6, 8, 10, 13, 15, 20],
+    liftType: ['Passenger Lift (MRL)', 'Hospital Lift', 'Goods Lift', 'Residential Lift', 'Stretcher Lift']
+  };
+  const QUOTATION_LIFT_PRESET_DEFAULTS = [{
+    name: 'Passenger Lift (MRL) — 8 persons', liftType: 'Passenger Lift (MRL)', persons: 8, kg: 544,
+    cabinWidthMm: 840, cabinDepthMm: 1150, cabinHeightMm: 2140,
+    doorWidthMm: 700, doorHeightMm: 2000, motorKw: 4.9, speedMps: 1,
+    shaftWidthMm: 1250, shaftDepthMm: 1250, pitDepthMm: 1500, overheadMm: 4500, floorToFloorMm: 2600
+  }];
   const QUOTATION_TEMPLATE_DEFAULTS = {
     company: { name: 'Vertistepz Parkon Pvt. Ltd.', brand: 'VTS Elevators', address: 'F-7, Shivdarshan Apartment-2, Telephone Nagar, Umred Road, Dighori, Nagpur - 440024', logoPath: '../assets/logo.jpg', phone: '+91 75587 70781', email: 'info@vertistepz.com', website: 'www.vertistepz.com', gstin: '' },
     introLetter: [
@@ -74,8 +84,8 @@
     const number = String(quote.id || '').match(/QT-(\d+)/)?.[1] || String(index + 1).padStart(4, '0');
     const capacity = String(quote.capacity || '8 Pax');
     const persons = Number(capacity.match(/\d+/)?.[0]) || 8;
+    const passengerCapacity = /goods/i.test(quote.liftType || '') ? (quote.spec?.passengerCapacity || '') : `${persons} persons`;
     const floors = String(quote.floors || (quote.stops ? `G+${Math.max(0, Number(quote.stops) - 1)}` : 'G+4'));
-    const stops = Number(quote.stops) || Math.max(1, Number(floors.match(/\d+/g)?.at(-1) || 4) + 1);
     const options = quote.options || QUOTATION_TEMPLATE_DEFAULTS.options.map(item => ({ ...item }));
     const pricing = quote.pricing || {};
     const basePrice = Number(pricing.basePrice ?? quote.basic ?? quote.final ?? 0) || 0;
@@ -86,15 +96,15 @@
     const net = Math.max(0, basePrice * qty + optionsTotal - discount);
     const final = Math.round(net * (1 + gstPct / 100));
     const spec = mergeDefaults(quote.spec, {
-      units: Number(quote.quantity || pricing.qty || 1), machinePosition: 'Machine Room Less', passengerCapacity: `${persons} persons`, weightKg: persons * 68,
-      floors, stops, openings: stops, motorType: 'Gearless Machine', motorCapacityKw: '4.9 kW / 6.568 HP',
+      units: Number(quote.quantity || pricing.qty || 1), machinePosition: 'Machine Room Less', passengerCapacity,
+      floors, motorType: 'Gearless Machine', motorCapacityKw: '4.9 kW / 6.568 HP',
       driveControl: 'Arkel Monoblock, cloud support compatible with regenerative drive', speedMps: '1.0 m/s',
       accessibility: 'One Side', operation: 'Full Collective Simplex Serial Communication', makeRoping: 'USHA Martine / 2:1',
       minimumFloorToFloorMm: '2600 mm', overheadMm: '4500 mm', pitDepthMm: '1500 mm', shaftWalls: 'RCC / Brick',
       shaftAvailable: 'Brick', shaftWidthMm: '1250 mm', shaftDepthMm: '1250 mm', travelM: '17.5 m', floorDesignation: floors
     });
-    spec.floors = floors; spec.stops = stops; spec.openings = Number(spec.openings) || stops;
-    spec.passengerCapacity = `${persons} persons`; spec.weightKg = Number(spec.weightKg) || persons * 68;
+    spec.floors = floors;
+    spec.passengerCapacity = passengerCapacity;
     const design = mergeDefaults(quote.design, {
       cabinSize: '840 × 1150 × 2140 mm', cabinFinish: 'Stainless steel', rearPanels: 'SS Hairline & Mirror',
       sidePanels: 'SS Hairline', flooring: '18 mm recess for granite supplied and fixed by customer',
@@ -133,7 +143,7 @@
     return `${chunks.join(' ')} rupees only`;
   }
 
-  function ensureQuotationData() {
+  function ensureQuotationSettings() {
     const config = settings();
     const company = config.quotationTemplate?.company;
     if (company?.name === 'Vertical Transportation System' && company?.address === 'Nagpur, Maharashtra') {
@@ -142,7 +152,15 @@
     if (company?.address === 'F-7 Shivdarshan Apartment-2, Telephone Nagar, Umred Road, Dighori, Nagpur 440024') company.address = QUOTATION_TEMPLATE_DEFAULTS.company.address;
     if (company?.phone === '+91 7558770781') company.phone = QUOTATION_TEMPLATE_DEFAULTS.company.phone;
     config.quotationTemplate = mergeDefaults(config.quotationTemplate, QUOTATION_TEMPLATE_DEFAULTS);
+    config.specOptions = mergeDefaults(config.specOptions, QUOTATION_SPEC_OPTION_DEFAULTS);
+    config.liftPresets = Array.isArray(config.liftPresets) ? config.liftPresets : QUOTATION_LIFT_PRESET_DEFAULTS.map(preset => ({ ...preset }));
+    config.optionalFeatures = Array.isArray(config.optionalFeatures) ? config.optionalFeatures : config.quotationTemplate.options.map(option => ({ ...option }));
+    config.priceList = Array.isArray(config.priceList) ? config.priceList : [];
     saveSettings(config);
+  }
+
+  function ensureQuotationData() {
+    ensureQuotationSettings();
     const rows = read('quotations');
     let changed = false;
     rows.forEach((quote, index) => {
@@ -589,7 +607,7 @@
         { id: 'ATT-DEMO-02', employeeId: 'EMP-0002', date: new Date().toISOString().slice(0, 10), checkIn: '09:25', checkOut: '', hours: 0, status: 'Present', late: true, overtimeHours: 0, siteId: 'SITE-NAGPUR', locationStatus: 'Unavailable', source: 'admin', ...meta },
         { id: 'ATT-DEMO-03', employeeId: 'EMP-0003', date: new Date().toISOString().slice(0, 10), checkIn: '09:02', checkOut: '', hours: 0, status: 'Present', late: false, overtimeHours: 0, siteId: 'SITE-NAGPUR', locationStatus: 'Unavailable', source: 'admin', ...meta }
       ],
-      settings: [{ id: 'settings', activeRole: 'Admin', counters: {}, quotationTemplate: mergeDefaults(null, QUOTATION_TEMPLATE_DEFAULTS), ...meta }],
+      settings: [{ id: 'settings', activeRole: 'Admin', counters: {}, quotationTemplate: mergeDefaults(null, QUOTATION_TEMPLATE_DEFAULTS), specOptions: mergeDefaults(null, QUOTATION_SPEC_OPTION_DEFAULTS), liftPresets: QUOTATION_LIFT_PRESET_DEFAULTS.map(preset => ({ ...preset })), optionalFeatures: QUOTATION_TEMPLATE_DEFAULTS.options.map(option => ({ ...option })), priceList: [], ...meta }],
       auditLog: []
     };
 

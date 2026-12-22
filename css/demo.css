@@ -248,17 +248,17 @@ dialog { width:min(calc(100vw - 24px), 448px); max-height:calc(100dvh - 24px); o
 .self-shell aside nav .hrm-nav-links .hrm-nav-link[aria-current="page"] .material-symbols-outlined { color:#fff; }
 
 /* New quotation modal follows the reference form layout. */
-.quotation-create-dialog { width:min(calc(100vw - 32px),780px); max-width:780px; max-height:calc(100vh - 32px); overflow:hidden; }
+.quotation-create-dialog { width:min(calc(100vw - 32px),780px); max-width:780px; max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); margin-block:auto; overflow:hidden; }
 .quotation-create-dialog[open] { display:flex; flex-direction:column; }
-.quotation-dialog-header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:20px 30px 16px; border-bottom:1px solid #dbe2eb; background:#fff; }
+.quotation-dialog-header { display:flex; flex:none; align-items:flex-start; justify-content:space-between; gap:20px; padding:14px 24px 12px; border-bottom:1px solid #dbe2eb; background:#fff; }
 .quotation-dialog-header h2 { margin:0; color:#101828; font-size:20px; line-height:26px; font-weight:700; }
 .quotation-dialog-header p { margin:2px 0 0; color:#52637b; font-size:13px; }
 .quotation-close { display:grid; place-items:center; width:40px; height:40px; flex:none; border:0; border-radius:6px; background:transparent; color:#344054; cursor:pointer; }
 .quotation-close:hover { background:#f2f4f7; }
 .quotation-form { display:flex; min-height:0; flex:1; flex-direction:column; overflow-y:auto; }
-.quotation-form-section { padding:18px 30px 16px; border-bottom:1px solid #dbe2eb; }
+.quotation-form-section { padding:12px 24px; border-bottom:1px solid #dbe2eb; }
 .quotation-form-section h3 { margin:0 0 14px; color:#344054; font:600 14px/20px Inter,Arial,sans-serif; letter-spacing:.025em; }
-.quotation-grid { display:grid; gap:14px; }
+.quotation-grid { display:grid; gap:10px 12px; }
 .customer-site-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
 .customer-field { grid-column:span 2; }
 .site-field { grid-column:span 3; }
@@ -266,27 +266,27 @@ dialog { width:min(calc(100vw - 24px), 448px); max-height:calc(100dvh - 24px); o
 .lift-field { grid-column:span 3; }
 .amount-field,.status-field { grid-column:span 3; }
 .payment-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.quotation-field { display:flex; min-width:0; flex-direction:column; gap:6px; color:#101828; font:500 14px/18px Inter,Arial,sans-serif; }
+.quotation-field { display:flex; min-width:0; flex-direction:column; gap:4px; color:#101828; font:500 14px/18px Inter,Arial,sans-serif; }
 .quotation-field-label { display:block; min-height:18px; color:#101828; line-height:18px; }
 .quotation-field-label em { color:var(--vts-red); font-style:normal; }
-.quotation-field input,.quotation-field select,.quotation-field textarea { width:100%; min-width:0; min-height:42px; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:5px; background:#fff; padding:9px 13px; color:#101828; font:400 15px/22px Inter,Arial,sans-serif; }
-.quotation-field textarea { min-height:68px; resize:vertical; }
+.quotation-field input,.quotation-field select,.quotation-field textarea { width:100%; min-width:0; min-height:38px; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:5px; background:#fff; padding:7px 12px; color:#101828; font:400 15px/22px Inter,Arial,sans-serif; }
+.quotation-field textarea { min-height:52px; resize:vertical; }
 .remarks-field { grid-column:1 / -1; }
 .quotation-field input:focus,.quotation-field select:focus,.quotation-field textarea:focus { border-color:#8da1bc; outline:2px solid rgba(141,161,188,.2); }
-.quotation-dialog-footer { position:sticky; bottom:0; display:flex; min-height:74px; align-items:center; justify-content:space-between; gap:16px; padding:12px 28px 12px 36px; border-top:1px solid #dbe2eb; background:#f8fafc; }
+.quotation-dialog-footer { position:sticky; bottom:0; display:flex; flex:none; min-height:62px; align-items:center; justify-content:space-between; gap:16px; padding:8px 24px; border-top:1px solid #dbe2eb; background:#f8fafc; }
 .quotation-editor-link { display:inline-flex; min-height:44px; align-items:center; gap:8px; color:var(--vts-red); font:600 14px/20px Inter,Arial,sans-serif; text-decoration:none; }
 .quotation-editor-link:hover { text-decoration:underline; }
 .quotation-editor-link .material-symbols-outlined { font-size:18px; }
 .quotation-footer-actions { display:flex; align-items:center; gap:10px; }
-.quotation-cancel,.quotation-save { min-width:82px; min-height:46px; padding:10px 18px; border-radius:6px; font:600 14px/20px Inter,Arial,sans-serif; cursor:pointer; }
+.quotation-cancel,.quotation-save { min-width:82px; min-height:40px; padding:8px 16px; border-radius:6px; font:600 14px/20px Inter,Arial,sans-serif; cursor:pointer; }
 .quotation-cancel { border:1px solid #cbd5e1; background:#fff; color:#101828; }
 .quotation-save { border:1px solid var(--vts-red); background:var(--vts-red); color:#fff; }
 .quotation-save:hover { background:var(--vts-red-dark); }
 @media(max-width:640px) {
-  .quotation-dialog-header { padding:18px 20px 14px; }
-  .quotation-form-section { padding:16px 20px; }
+  .quotation-dialog-header { padding:12px 16px 10px; }
+  .quotation-form-section { padding:10px 16px; }
   .customer-site-grid,.lift-commercial-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .customer-field,.site-field,.lift-field,.amount-field,.status-field { grid-column:span 3; }
-  .quotation-dialog-footer { align-items:stretch; flex-direction:column; padding:12px 20px; }
-  .quotation-footer-actions { justify-content:flex-end; }
+  .quotation-dialog-footer { flex-direction:row; flex-wrap:wrap; padding:8px 16px; gap:8px; }
+  .quotation-footer-actions { justify-content:flex-end; margin-left:auto; }
 }
