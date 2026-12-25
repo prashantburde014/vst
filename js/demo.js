@@ -154,6 +154,87 @@
     return '₹ ' + Number(value || 0).toLocaleString('en-IN');
   }
 
+  // Project value for contractor percentages = quotation net amount before GST.
+  function projectValue(project) {
+    if (!project) return 0;
+    const quote = project.quotationId ? Store.get('quotations', project.quotationId) : null;
+    const net = Number(quote?.pricing?.net);
+    if (Number.isFinite(net) && net > 0) return net;
+    return Number(quote?.basic) || Number(project.finalValue) || 0;
+  }
+
+  function percentLabel(value) {
+    const num = Number(value) || 0;
+    return `${Number.isInteger(num) ? num : num.toFixed(1)}%`;
+  }
+
+  function effectiveAssignment(a, pv) { return (a && a.basis === 'percent' && pv > 0) ? { ...a, baseAmount: pv } : a; }
+
+  // Terms line for the assigned list: "4% of ₹ 16,50,000 = ₹ 66,000" or "Full payment ₹ 25,000".
+  function termsLine(a, pv) {
+    const eff = effectiveAssignment(a, pv);
+    if (eff.basis === 'percent') return `${percentLabel(eff.percent)} of ${inr(pv || eff.baseAmount)} = ${inr(contractorAmount(eff, pv))}`;
+    return `Full payment ${inr(contractorAmount(a, pv))}`;
+  }
+
+  // Short terms for the Overview row: "4% = ₹ 66,000" or "₹ 25,000".
+  function termsShort(a, pv) {
+    const eff = effectiveAssignment(a, pv);
+    if (eff.basis === 'percent') return `${percentLabel(eff.percent)} = ${inr(contractorAmount(eff, pv))}`;
+    return inr(contractorAmount(a, pv));
+  }
+
+  // Normalized assignment objects from a project record (legacy string IDs and
+  // budget-only objects are migrated on read, never written back silently).
+  function projectAssignments(project) {
+    return (project?.contractors || []).map(item => {
+      if (typeof item === 'string') {
+        const record = Store.get('contractors', item);
+        return normalizeAssignment({ id: item, contractorId: item, name: record?.name || item, category: record?.category || '' });
+      }
+      const id = item?.contractorId || item?.id || '';
+      const record = id ? Store.get('contractors', id) : null;
+      /* id resolved above */
+      return normalizeAssignment({ ...item, id, contractorId: id, name: item?.name || record?.name || 'Contractor', category: item?.category || record?.category || '' });
+    });
+  }
+
+  function contractorPaymentsFor(projectId, contractorId, contractorName) {
+    return Store.list('payments', item => item.projectId === projectId && item.type === 'Contractor' && (item.contractorId === contractorId || (!item.contractorId && contractorName && String(item.contractor || '').toLowerCase() === String(contractorName).toLowerCase())));
+  }
+
+  function showContractorFeedback(message, isError) {
+    const feedback = document.getElementById('project-contractor-feedback');
+    if (!feedback) return;
+    feedback.textContent = message;
+    feedback.className = isError ? 'text-sm text-rose-700' : 'text-sm text-emerald-700';
+  }
+
+  // Replace-or-push an assignment by contractorId through Store (audited), then re-render.
+  function saveAssignment(project, a) {
+    const pv = projectValue(project);
+    const list = projectAssignments(project).map(item => ({ ...item }));
+    const index = list.findIndex(item => (item.contractorId || item.id) === a.contractorId);
+    const previous = index >= 0 ? { ...list[index] } : null;
+    const record = { ...(previous || {}), ...a, id: a.contractorId, contractorId: a.contractorId };
+    if (record.basis === 'percent') record.baseAmount = pv;
+    record.amount = contractorAmount(record, pv);
+    if (index >= 0) list[index] = record; else list.push(record);
+    Store.update('projects', project.id, { contractors: list });
+    if (previous && (previous.basis !== record.basis || Number(previous.percent || 0) !== Number(record.percent || 0) || Number(previous.fixedAmount || 0) !== Number(record.fixedAmount || 0) || Number(previous.amount || 0) !== Number(record.amount || 0))) {
+      Store.audit('contractor-terms', 'projects', project.id, {
+        before: { contractorId: a.contractorId, basis: previous.basis, percent: previous.percent, fixedAmount: previous.fixedAmount, amount: previous.amount },
+        after: { contractorId: a.contractorId, basis: record.basis, percent: record.percent, fixedAmount: record.fixedAmount, amount: record.amount }
+      });
+    }
+    /* pv computed at top */
+    const total = list.reduce((sum, item) => sum + contractorAmount(effectiveAssignment(item, pv), pv), 0);
+    if (total > pv) showContractorFeedback(`Contractor total ${inr(total)} exceeds the project value ${inr(pv)}.`, true);
+    else showContractorFeedback(`${record.name || 'Contractor'} terms saved (${termsLine(record, pv)}).`);
+    renderProject(project.id);
+  }
+
+
   function findOrCreateCustomer({ name, mobile, email, city, site, siteAddress }) {
     const digits = String(mobile || '').replace(/\D/g, '');
     const customer = Store.list('customers', item =>
@@ -923,6 +1004,13 @@
     if (location.hash === '#new' && !document.getElementById('new-quote-v2').open) document.getElementById('new-quote-v2').showModal();
   }
 
+  function quotationNetValue(quote) {
+    if (!quote) return 0;
+    const net = Number(quote.pricing?.net);
+    if (Number.isFinite(net) && net > 0) return net;
+    return Number(quote.basic) || Number(quote.final) || 0;
+  }
+
   function convertQuotationToOrder(quoteId) {
     const quote = Store.get('quotations', quoteId);
     if (!quote || quote.status !== 'Approved') return;
@@ -933,20 +1021,31 @@
     const dialog = document.getElementById('convert-project-dialog');
     if (!dialog) return;
     dialog.dataset.quoteId = quote.id;
-    document.getElementById('convert-quote-summary').textContent = `${quote.id} ${quote.version || 'v1'} · ${quote.customer} · ${quote.liftType} · ${formatMoney(quote.final)}`;
-    dialog.dataset.quoteAmount = String(Number(quote.final || 0));
+    const quoteNet = quotationNetValue(quote);
+    document.getElementById('convert-quote-summary').textContent = `${quote.id} ${quote.version || 'v1'} · ${quote.customer} · ${quote.liftType} · Net ${inr(quoteNet)} (Total ${formatMoney(quote.final)})`;
+    dialog.dataset.quoteAmount = String(quoteNet);
     const employees = document.getElementById('convert-employee-select');
     employees.innerHTML = '<option value="">Select an employee to assign...</option>' + Store.list('users').map(user => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.name)} (${escapeHtml(user.role)})</option>`).join('');
     document.getElementById('convert-employees-list').innerHTML = '';
     dialog.dataset.employeeIds = '[]';
     fillConvertContractorSelect('');
-    document.getElementById('convert-new-contractor-budget').value = '';
+    const catSelect = document.getElementById('convert-new-contractor-category');
+    if (catSelect) catSelect.value = 'Unloading';
+    const basisSelect = document.getElementById('convert-basis');
+    if (basisSelect) basisSelect.value = DEFAULT_BASIS[catSelect?.value] || 'fixed';
+    const fixedInput = document.getElementById('convert-fixed');
+    if (fixedInput) fixedInput.value = '';
+    const percentInput = document.getElementById('convert-percent');
+    if (percentInput) percentInput.value = '';
+    const errBox = document.getElementById('convert-error');
+    if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+    if (convertTermsRefresh) convertTermsRefresh();
     document.getElementById('convert-contractors-list').innerHTML = '';
     dialog.dataset.assignments = '[]';
-    document.getElementById('convert-quote-total').textContent = formatMoney(quote.final);
-    document.getElementById('convert-contractor-total').textContent = formatMoney(0);
+    document.getElementById('convert-quote-total').textContent = inr(quoteNet);
+    document.getElementById('convert-contractor-total').textContent = inr(0);
     const remaining = document.getElementById('convert-remaining');
-    remaining.textContent = `Remaining: ${formatMoney(quote.final)}`;
+    remaining.textContent = `Remaining: ${inr(quoteNet)}`;
     remaining.className = 'ml-2 rounded-full bg-status-success-bg px-2 py-1 text-status-success-text';
     dialog.showModal();
   }
@@ -1017,6 +1116,18 @@
       event.preventDefault();
       const name = document.getElementById('nc-name').value.trim();
       if (!name) return;
+      const projectId = getPageParam('id');
+      const project = projectId ? Store.get('projects', projectId) : null;
+      const termsControls = document.getElementById('nc-basis') && project && document.getElementById('project-assigned-contractors');
+      let terms = null;
+      if (termsControls) {
+        terms = readTerms('nc-', '', projectValue(project));
+        const termsError = validateTerms(terms);
+        if (termsError) {
+          showContractorFeedback(termsError, true);
+          return;
+        }
+      }
       const customFields = {};
       fieldRows().forEach(row => {
         const key = row.querySelector('[data-nc-field-name]').value.trim();
@@ -1032,20 +1143,32 @@
       });
       form.reset();
       fieldsList.innerHTML = '';
+      if (ncFormTermsRefresh) ncFormTermsRefresh();
       dialog.close();
       fillConvertContractorSelect(contractor.id);
-      const budget = document.getElementById('convert-new-contractor-budget');
-      if (budget) budget.focus();
-      const projectId = getPageParam('id');
+      if (terms) {
+        terms.contractorId = contractor.id;
+        terms.name = contractor.name;
+        saveAssignment(project, terms);
+        return;
+      }
+      const convertCat = document.getElementById('convert-new-contractor-category');
+      const convertBasis = document.getElementById('convert-basis');
+      if (convertCat && convertBasis) {
+        convertCat.value = contractor.category || 'Other';
+        convertBasis.value = DEFAULT_BASIS[convertCat.value] || 'fixed';
+        if (convertTermsRefresh) convertTermsRefresh();
+        const focusEl = convertBasis.value === 'percent' ? document.getElementById('convert-percent') : document.getElementById('convert-fixed');
+        if (focusEl) focusEl.focus();
+      }
       if (projectId && document.getElementById('project-assigned-contractors')) {
-        const project = Store.get('projects', projectId);
         const assignments = Array.isArray(project.contractors) ? project.contractors.slice() : [];
         const assigned = assignments.some(item => {
           const assignedName = typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name;
           return assignedName?.toLowerCase() === contractor.name.toLowerCase();
         }) || project.contractorId === contractor.id || project.contractorName?.toLowerCase() === contractor.name.toLowerCase();
         if (!assigned) {
-          assignments.push({ id: contractor.id, name: contractor.name, category: contractor.category || 'Installation', budget: 0 });
+          assignments.push({ id: contractor.id, contractorId: contractor.id, name: contractor.name, category: contractor.category || 'Installation', basis: 'fixed', fixedAmount: 0, percent: 0, baseAmount: 0, amount: 0 });
           Store.update('projects', projectId, { contractors: assignments });
         }
         document.getElementById('project-contractor-feedback').textContent = assigned ? `${contractor.name} is already assigned to this project.` : `${contractor.name} added and assigned to this project.`;
@@ -1054,6 +1177,10 @@
     });
   }
 
+  let ncFormTermsRefresh = null;
+  let assignTermsRefresh = null;
+  let convertTermsRefresh = null;
+
   function initializeProjectConversionDialog() {
     const dialog = document.getElementById('convert-project-dialog');
     const form = document.getElementById('convert-project-form');
@@ -1061,28 +1188,62 @@
     if (!dialog || !form || !select) return;
     initializeNewContractorDialog();
     const employeeSelect = document.getElementById('convert-employee-select');
+    const catSelect = document.getElementById('convert-new-contractor-category');
+    const basisSelect = document.getElementById('convert-basis');
+    const fixedWrap = document.getElementById('convert-fixed-wrap');
+    const percentWrap = document.getElementById('convert-percent-wrap');
+    const fixedInput = document.getElementById('convert-fixed');
+    const percentInput = document.getElementById('convert-percent');
+    const previewEl = document.getElementById('convert-preview');
+    const errorEl = document.getElementById('convert-error');
+    const getConvertQuoteNet = () => Number(dialog.dataset.quoteAmount || 0);
+    const showConvertError = msg => {
+      if (!errorEl) return;
+      errorEl.textContent = msg || '';
+      errorEl.classList.toggle('hidden', !msg);
+    };
+    convertTermsRefresh = () => {
+      const isPercent = basisSelect.value === 'percent';
+      fixedWrap.classList.toggle('hidden', isPercent);
+      percentWrap.classList.toggle('hidden', !isPercent);
+      const pv = getConvertQuoteNet();
+      const amt = contractorAmount({ basis: basisSelect.value, fixedAmount: fixedInput.value, percent: percentInput.value }, pv);
+      previewEl.textContent = isPercent ? `${percentInput.value || 0}% of ${inr(pv)} = ${inr(amt)}` : `Full payment: ${inr(amt)}`;
+    };
+    [basisSelect, fixedInput, percentInput].forEach(el => {
+      el.addEventListener('input', convertTermsRefresh);
+      el.addEventListener('change', convertTermsRefresh);
+    });
+    catSelect.addEventListener('change', () => {
+      basisSelect.value = DEFAULT_BASIS[catSelect.value] || 'fixed';
+      convertTermsRefresh();
+    });
+    convertTermsRefresh();
     select.addEventListener('change', () => {
       if (select.value === '__new__') {
         select.value = '';
         document.getElementById('new-contractor-dialog').showModal();
       } else if (select.value) {
-        document.getElementById('convert-new-contractor-category').value = Store.get('contractors', select.value)?.category || 'Installation';
+        catSelect.value = Store.get('contractors', select.value)?.category || 'Other';
+        basisSelect.value = DEFAULT_BASIS[catSelect.value] || 'fixed';
+        convertTermsRefresh();
+        showConvertError('');
       }
     });
     const assignments = () => JSON.parse(dialog.dataset.assignments || '[]');
     const updateBudget = () => {
-      const total = assignments().reduce((sum, item) => sum + Number(item.budget || 0), 0);
-      const quoteAmount = Number(dialog.dataset.quoteAmount || 0);
-      document.getElementById('convert-contractor-total').textContent = formatMoney(total);
+      const quoteAmount = getConvertQuoteNet();
+      const total = assignments().reduce((sum, item) => sum + contractorAmount(effectiveAssignment(item, quoteAmount), quoteAmount), 0);
+      document.getElementById('convert-contractor-total').textContent = inr(total);
       const remaining = document.getElementById('convert-remaining');
       const balance = quoteAmount - total;
-      remaining.textContent = `${balance >= 0 ? 'Remaining' : 'Over budget'}: ${formatMoney(Math.abs(balance))}`;
+      remaining.textContent = `${balance >= 0 ? 'Remaining' : 'Over budget'}: ${inr(Math.abs(balance))}`;
       remaining.className = `ml-2 rounded-full px-2 py-1 ${balance >= 0 ? 'bg-status-success-bg text-status-success-text' : 'bg-status-danger-bg text-status-danger-text'}`;
     };
     const renderAssignments = () => {
       const rows = assignments();
-      document.getElementById('convert-contractors-list').innerHTML = rows.length ? rows.map((item, index) => `<div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2"><div class="flex min-w-0 flex-1 items-center gap-2"><span class="truncate text-sm font-medium">${escapeHtml(item.name)}</span><span class="shrink-0 rounded-md bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-on-surface-muted">${escapeHtml(item.category || 'Other')}</span></div><div class="flex shrink-0 items-center gap-2"><div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-on-surface-muted">₹</span><input data-contractor-budget="${escapeHtml(item.id)}" type="number" min="0" step="500" value="${Number(item.budget || 0)}" aria-label="Budget for ${escapeHtml(item.name)}" class="h-8 w-28 rounded-md border border-border py-1 pl-6 pr-2 text-sm tabular-nums"></div><button type="button" data-remove-contractor="${escapeHtml(item.id)}" data-index="${index}" class="px-2 text-on-surface-muted" aria-label="Remove ${escapeHtml(item.name)}">×</button></div></div>`).join('') : '<div class="rounded-lg border border-dashed border-border p-3 text-center text-xs text-on-surface-muted">No contractors added yet. Select or enter a contractor above.</div>';
-      document.querySelectorAll('[data-contractor-budget]').forEach(input => input.addEventListener('input', () => { const rows = assignments(); const row = rows.find(item => item.id === input.dataset.contractorBudget); if (row) row.budget = Number(input.value) || 0; dialog.dataset.assignments = JSON.stringify(rows); updateBudget(); }));
+      const quoteAmount = getConvertQuoteNet();
+      document.getElementById('convert-contractors-list').innerHTML = rows.length ? rows.map((item, index) => `<div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2.5"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium">${escapeHtml(item.name)}</span><span class="shrink-0 rounded-md bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-on-surface-muted">${escapeHtml(item.category || 'Other')}</span></div><p class="mt-0.5 text-caption-sm text-on-surface-muted tabular-nums">${escapeHtml(termsLine(item, quoteAmount))}</p></div><button type="button" data-remove-contractor="${escapeHtml(item.contractorId || item.id)}" data-index="${index}" class="shrink-0 rounded px-2 py-1 text-on-surface-muted hover:bg-surface-subtle" aria-label="Remove ${escapeHtml(item.name)}">×</button></div>`).join('') : '<div class="rounded-lg border border-dashed border-border p-3 text-center text-xs text-on-surface-muted">No contractors added yet. Select or enter a contractor above.</div>';
       document.querySelectorAll('[data-remove-contractor]').forEach(button => button.addEventListener('click', () => { const rows = assignments(); rows.splice(Number(button.dataset.index), 1); dialog.dataset.assignments = JSON.stringify(rows); renderAssignments(); }));
       updateBudget();
     };
@@ -1095,25 +1256,52 @@
       document.querySelectorAll('[data-remove-employee]').forEach(button => button.addEventListener('click', () => { dialog.dataset.employeeIds = JSON.stringify(JSON.parse(dialog.dataset.employeeIds || '[]').filter(id => id !== button.dataset.removeEmployee)); button.closest('span').remove(); }));
     });
     document.getElementById('convert-contractor-add').addEventListener('click', () => {
-      const category = document.getElementById('convert-new-contractor-category').value;
-      const budgetInput = document.getElementById('convert-new-contractor-budget');
+      const category = catSelect.value;
+      const basis = basisSelect.value;
+      const quoteNet = getConvertQuoteNet();
       const existing = select.value && select.value !== '__new__' ? Store.get('contractors', select.value) : null;
-      if (!existing) { select.focus(); return; }
+      if (!existing) { showConvertError('Select a contractor first.'); select.focus(); return; }
       const rows = assignments();
-      if (!rows.some(row => row.id === existing.id)) rows.push({ id: existing.id, name: existing.name, category, budget: Number(budgetInput.value) || 0, phone: existing.mobile || existing.phone || '', address: existing.address || '' });
-      budgetInput.value = '';
+      if (rows.some(row => (row.contractorId || row.id) === existing.id)) {
+        showConvertError(`${existing.name} is already added.`);
+        return;
+      }
+      const entry = {
+        id: existing.id,
+        contractorId: existing.id,
+        name: existing.name,
+        category,
+        basis,
+        fixedAmount: basis === 'fixed' ? (Number(fixedInput.value) || 0) : 0,
+        percent: basis === 'percent' ? (Number(percentInput.value) || 0) : 0,
+        baseAmount: basis === 'percent' ? quoteNet : 0,
+        phone: existing.mobile || existing.phone || '',
+        address: existing.address || ''
+      };
+      const termsError = validateTerms(entry);
+      if (termsError) { showConvertError(termsError); return; }
+      entry.amount = contractorAmount(entry, quoteNet);
+      showConvertError('');
+      rows.push(entry);
+      fixedInput.value = '';
+      percentInput.value = '';
       select.value = '';
-      dialog.dataset.assignments = JSON.stringify(rows); renderAssignments();
+      convertTermsRefresh();
+      dialog.dataset.assignments = JSON.stringify(rows);
+      renderAssignments();
     });
     document.getElementById('convert-project-close').addEventListener('click', () => dialog.close());
     document.getElementById('convert-project-cancel').addEventListener('click', () => dialog.close());
     form.addEventListener('submit', event => {
       event.preventDefault();
       const quoteId = dialog.dataset.quoteId;
-      const rows = assignments(); if (!rows.length) { select.focus(); return; }
+      const rows = assignments(); if (!rows.length) { showConvertError('Add at least one contractor before creating the project.'); select.focus(); return; }
+      const quoteNet = getConvertQuoteNet();
       const contractors = rows.map(item => {
-        const contractor = Store.get('contractors', item.id) || Store.create('contractors', { name: item.name, category: item.category, phone: item.phone, address: item.address });
-        return { ...item, id: contractor.id };
+        const contractor = Store.get('contractors', item.contractorId || item.id) || Store.create('contractors', { name: item.name, category: item.category, phone: item.phone, address: item.address });
+        const normalized = normalizeAssignment({ ...item, id: contractor.id, contractorId: contractor.id });
+        normalized.amount = contractorAmount(effectiveAssignment(normalized, quoteNet), quoteNet);
+        return normalized;
       });
       const employeeIds = JSON.parse(dialog.dataset.employeeIds || '[]');
       const contractor = { ...contractors[0], assignments: contractors, employeeIds, employeeNames: employeeIds.map(id => Store.get('users', id)?.name).filter(Boolean) };
@@ -1609,18 +1797,18 @@
     const assignedEngineers = (project.assignedEmployeeIds || [])
       .map(id => Store.get('users', id)?.name)
       .filter(Boolean);
-    const assignedContractors = (project.contractors || [])
-      .map(item => typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name)
-      .filter(Boolean);
+    const pvOverview = projectValue(project);
+    const assignedContractors = projectAssignments(project)
+      .map(item => `${item.name || 'Contractor'} (${item.category || 'Other'} · ${termsShort(item, pvOverview)})`);
     const primaryContractor = project.contractorName || Store.get('contractors', project.contractorId)?.name;
-    if (primaryContractor && !assignedContractors.includes(primaryContractor)) assignedContractors.unshift(primaryContractor);
+    if (primaryContractor && !assignedContractors.some(line => line.startsWith(`${primaryContractor} (`))) assignedContractors.unshift(primaryContractor);
     const supervisor = project.supervisorId ? Store.get('users', project.supervisorId)?.name : '';
     const advanceReceived = Number(project.advanceReceived) || 0;
     const orderValue = Number(project.finalValue) || 0;
     const fields = [
       ['Company', 'VTS LiftCare'], ['Customer', project.customer || Store.get('customers', project.customerId)?.name], ['Site Address', project.siteAddress || project.site],
       ['Project Manager', project.projectManager],
-      ['Assigned Contractor(s)', assignedContractors.join(', ') || 'Not assigned'],
+      ['Assigned Contractor(s)', assignedContractors.join(', ') || '—'],
       ['Lift Type / Capacity', `${project.liftType || '-'}${project.capacity ? ` / ${project.capacity}` : ''}`],
       ['No. of Stops', project.stops],
       ['Assigned Engineer', assignedEngineers.join(', ') || supervisor || 'Not assigned'],
@@ -1734,33 +1922,41 @@
     const contractorPayments = payments.filter(item => item.type === 'Contractor');
     const paidStatuses = ['Paid', 'Received'];
     const paidTotal = contractorPayments.filter(item => paidStatuses.includes(item.status)).reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    const contractorAssignments = (project.contractors || []).map(item => {
-      const record = typeof item === 'string' ? Store.get('contractors', item) : item;
-      return record ? { id: record.id || '', name: record.name || Store.get('contractors', record.id)?.name || 'Contractor', budget: Number(record.budget) || 0 } : null;
-    }).filter(Boolean);
+    const pv = projectValue(project);
+    const assigned = projectAssignments(project).map(item => effectiveAssignment(item, pv));
+    const contractorAssignments = assigned.slice();
     const primaryName = project.contractorName || Store.get('contractors', project.contractorId)?.name;
-    if (!contractorAssignments.length && primaryName) contractorAssignments.push({ id: project.contractorId || '', name: primaryName, budget: 0 });
+    if (!contractorAssignments.length && primaryName) {
+      contractorAssignments.push(normalizeAssignment({ id: project.contractorId || '', contractorId: project.contractorId || '', name: primaryName, category: Store.get('contractors', project.contractorId)?.category || 'Other' }));
+    }
+    const extraPayees = [];
     contractorPayments.forEach(payment => {
       const name = payment.contractor || Store.get('contractors', payment.contractorId)?.name || 'Unassigned contractor';
-      if (!contractorAssignments.some(item => item.name === name)) contractorAssignments.push({ id: payment.contractorId || '', name, budget: 0 });
+      const cid = payment.contractorId || '';
+      const exists = contractorAssignments.some(item => (cid && (item.contractorId || item.id) === cid) || item.name === name)
+        || extraPayees.some(item => (cid && (item.contractorId || item.id) === cid) || item.name === name);
+      if (!exists) extraPayees.push(normalizeAssignment({ id: cid, contractorId: cid, name, category: payment.category || Store.get('contractors', cid)?.category || 'Other' }));
     });
-    const dueTotal = contractorAssignments.reduce((sum, contractor) => {
-      const rows = contractorPayments.filter(payment => (payment.contractor || Store.get('contractors', payment.contractorId)?.name || '') === contractor.name);
-      const paid = rows.filter(payment => paidStatuses.includes(payment.status)).reduce((amount, payment) => amount + Number(payment.amount || 0), 0);
-      const scheduledDue = rows.filter(payment => !paidStatuses.includes(payment.status)).reduce((amount, payment) => amount + Number(payment.amount || 0), 0);
-      return sum + (contractor.budget > 0 ? Math.max(0, contractor.budget - paid) : scheduledDue);
-    }, 0);
-    const contractorBudget = contractorAssignments.reduce((sum, item) => sum + item.budget, 0);
-    const committedTotal = contractorPayments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    const contractorActuals = contractorAssignments.map(contractor => ({
-      contractor,
-      committed: contractorPayments.filter(payment => (payment.contractor || Store.get('contractors', payment.contractorId)?.name || '') === contractor.name).reduce((sum, payment) => sum + Number(payment.amount || 0), 0)
-    }));
-    const overallOverrun = contractorActuals.reduce((sum, item) => sum + (item.contractor.budget > 0 ? Math.max(0, item.committed - item.contractor.budget) : 0), 0);
-    const margin = total - Math.max(contractorBudget, committedTotal);
-    const marginPercent = total > 0 ? Math.round(margin * 100 / total) : 0;
+    const allPayees = [...contractorAssignments, ...extraPayees];
+    const assignedSummaries = assigned.map(a => {
+      const summary = contractorSummary(a, payments, pv);
+      const legacyPaid = !a.contractorId ? 0 : payments.filter(p => p.type === 'Contractor' && !p.contractorId && p.status === 'Paid' && String(p.contractor || '').toLowerCase() === String(a.name || '').toLowerCase()).reduce((s, p) => s + Number(p.amount || 0), 0);
+      if (!legacyPaid) return { a, summary };
+      const paid = summary.paid + legacyPaid;
+      const amount = summary.amount;
+      return { a, summary: { amount, paid, due: Math.max(0, amount - paid), over: Math.max(0, paid - amount), paidPct: amount ? Math.round(paid * 100 / amount) : 0 } };
+    });
+    const contractorBudget = assignedSummaries.reduce((sum, item) => sum + item.summary.amount, 0);
+    const assignedPaidTotal = assignedSummaries.reduce((sum, item) => sum + item.summary.paid, 0);
+    const unassignedPaidTotal = contractorPayments.filter(p => p.status === 'Paid' && !assigned.some(a => (p.contractorId && (a.contractorId || a.id) === p.contractorId) || (!p.contractorId && String(p.contractor || '').toLowerCase() === String(a.name || '').toLowerCase()))).reduce((s, p) => s + Number(p.amount || 0), 0);
+    const displayPaidTotal = assignedPaidTotal + unassignedPaidTotal;
+    const dueTotal = assignedSummaries.reduce((sum, item) => sum + item.summary.due, 0);
+    const overallOverrun = assignedSummaries.reduce((sum, item) => sum + item.summary.over, 0);
+    const settledCount = assignedSummaries.filter(item => item.summary.amount > 0 && item.summary.due === 0).length;
+    const margin = pv - contractorBudget;
+    const marginPercent = pv > 0 ? Math.round(margin * 100 / pv) : 0;
     const overdue = payments.filter(item => !['Received', 'Paid'].includes(item.status) && item.dueDate && item.dueDate < new Date().toISOString().slice(0, 10)).length;
-    const spendPercent = contractorBudget > 0 ? Math.min(100, Math.round(committedTotal * 100 / contractorBudget)) : 0;
+    const spendPercent = contractorBudget > 0 ? Math.min(100, Math.round(displayPaidTotal * 100 / contractorBudget)) : 0;
     const health = overallOverrun > 0 || overdue > 0 || margin < 0 ? 'At Risk' : 'Healthy';
     document.getElementById('kpiProjectValue').textContent = formatMoney(total);
     document.getElementById('kpiCustReceived').textContent = formatMoney(receivedTotal);
@@ -1768,9 +1964,13 @@
     document.getElementById('collectionPctBadge').textContent = `${collectionPercent}% collected`;
     document.getElementById('collectionBar').style.width = `${collectionPercent}%`;
     document.getElementById('kpiTotalBudget').textContent = formatMoney(contractorBudget);
-    document.getElementById('kpiContPaid').textContent = formatMoney(paidTotal);
+    document.getElementById('kpiContPaid').textContent = formatMoney(displayPaidTotal);
     document.getElementById('kpiContDue').textContent = formatMoney(dueTotal);
-    document.getElementById('contractorSpendBar').style.width = `${spendPercent}%`;
+    const spendBar = document.getElementById('contractorSpendBar');
+    spendBar.style.width = `${spendPercent}%`;
+    spendBar.className = `h-full rounded-full transition-all duration-300 ${overallOverrun > 0 ? 'bg-rose-600' : 'bg-emerald-600'}`;
+    const settledEl = document.getElementById('kpiContractorSettled');
+    if (settledEl) settledEl.textContent = `${settledCount} of ${assigned.length} contractors settled`;
     const overBudgetBadge = document.getElementById('kpiOverBudgetBadge');
     overBudgetBadge.textContent = `Over Budget: ${formatMoney(overallOverrun)}`;
     overBudgetBadge.className = `rounded-full border px-2 py-0.5 text-caption-sm font-semibold ${overallOverrun ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`;
@@ -1786,36 +1986,78 @@
     const currentValue = paymentForSelect.value;
     const customerName = project.customer || Store.get('customers', project.customerId)?.name || 'Customer';
     paymentForSelect.innerHTML = `<option value="customer">Customer — ${escapeHtml(customerName)}</option><optgroup label="Contractors">`
-      + contractorAssignments.map(item => `<option value="contractor:${escapeHtml(encodeURIComponent(item.name))}">${escapeHtml(item.name)}</option>`).join('')
+      + allPayees.map(item => `<option value="contractor:${escapeHtml(encodeURIComponent(item.contractorId || item.id || item.name))}" data-contractor-name="${escapeHtml(item.name)}">${escapeHtml(item.name)}${item.category ? ` (${escapeHtml(item.category)})` : ''}</option>`).join('')
       + '</optgroup><option value="new">+ Add New Name</option>';
     if ([...paymentForSelect.options].some(option => option.value === currentValue)) paymentForSelect.value = currentValue;
 
     const contractorFilter = document.getElementById('payment-contractor-filter');
     const selectedContractor = contractorFilter.value;
     contractorFilter.innerHTML = '<option value="">All contractors</option><option value="customer">Customer</option>'
-      + contractorAssignments.map(item => `<option value="contractor:${escapeHtml(encodeURIComponent(item.name))}">${escapeHtml(item.name)}</option>`).join('');
+      + allPayees.map(item => `<option value="contractor:${escapeHtml(encodeURIComponent(item.contractorId || item.id || item.name))}">${escapeHtml(item.name)}</option>`).join('');
     if ([...contractorFilter.options].some(option => option.value === selectedContractor)) contractorFilter.value = selectedContractor;
+    const categoryFilter = document.getElementById('payment-category-filter');
+    const categoryFilterValue = categoryFilter ? categoryFilter.value : '';
     const searchTerm = document.getElementById('payment-history-search').value.trim().toLowerCase();
     const modeFilter = document.getElementById('payment-mode-filter').value;
     const contractorFilterValue = contractorFilter.value;
+
+    // Determine which fixed-contractor payment settles the contract (chronologically).
+    const settlesMap = new Map();
+    const runningPaid = new Map();
+    payments.filter(item => item.type === 'Contractor' && item.status === 'Paid')
+      .slice()
+      .sort((a, b) => String(a.paymentDate || a.createdAt || '').localeCompare(String(b.paymentDate || b.createdAt || '')))
+      .forEach(item => {
+        const key = item.contractorId || item.contractor || '';
+        const a = assigned.find(row => (item.contractorId && (row.contractorId || row.id) === item.contractorId) || (!item.contractorId && row.name === item.contractor));
+        const contractAmt = a ? contractorAmount(a, pv) : 0;
+        const prev = runningPaid.get(key) || 0;
+        const next = prev + Number(item.amount || 0);
+        runningPaid.set(key, next);
+        if (a && a.basis === 'fixed' && contractAmt > 0 && prev < contractAmt && next >= contractAmt) {
+          settlesMap.set(item.id, true);
+        }
+      });
+
+    const formatPctShort = val => {
+      const rounded = Math.round(Number(val) * 10) / 10;
+      return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`;
+    };
+
     const historyRows = payments.map(item => {
       const contractorName = item.contractor || Store.get('contractors', item.contractorId)?.name || '';
       const isContractorPayment = item.type === 'Contractor';
+      const assignment = isContractorPayment ? assigned.find(a => (item.contractorId && (a.contractorId || a.id) === item.contractorId) || (!item.contractorId && a.name === contractorName)) : null;
+      const payeeKey = isContractorPayment ? (assignment?.contractorId || assignment?.id || item.contractorId || contractorName || 'Unassigned contractor') : 'customer';
       const payee = isContractorPayment ? contractorName || 'Unassigned contractor' : `Customer — ${customerName}`;
+      const category = isContractorPayment ? (item.category || assignment?.category || Store.get('contractors', item.contractorId)?.category || 'Other') : 'Customer';
       const date = item.paymentDate || item.dueDate || String(item.createdAt || item.updatedAt || '').slice(0, 10) || '-';
-      return { item, payee, date, isContractorPayment };
-    }).filter(({ item, payee, date, isContractorPayment }) => {
-      const matchesSearch = !searchTerm || [payee, item.amount, date, item.paymentMode, item.remarks, item.status].some(value => String(value || '').toLowerCase().includes(searchTerm));
+      const contractAmt = assignment ? contractorAmount(assignment, pv) : 0;
+      let pctLabel = '—';
+      if (isContractorPayment) {
+        if (contractAmt > 0) {
+          const pctVal = (Number(item.amount || 0) * 100) / contractAmt;
+          if (assignment.basis === 'fixed' && (Number(item.amount || 0) >= contractAmt || settlesMap.get(item.id))) pctLabel = 'Full';
+          else pctLabel = formatPctShort(pctVal);
+        } else if (item.percentOfContract != null && item.percentOfContract !== '') {
+          pctLabel = formatPctShort(item.percentOfContract);
+        }
+      }
+      return { item, payee, payeeKey, category, pctLabel, date, isContractorPayment };
+    }).filter(({ item, payee, payeeKey, category, pctLabel, date, isContractorPayment }) => {
+      const matchesSearch = !searchTerm || [payee, category, pctLabel, item.amount, date, item.paymentMode, item.remarks, item.status].some(value => String(value || '').toLowerCase().includes(searchTerm));
       const matchesMode = !modeFilter || item.paymentMode === modeFilter;
-      const matchesContractor = !contractorFilterValue || (contractorFilterValue === 'customer' ? !isContractorPayment : `contractor:${encodeURIComponent(payee)}` === contractorFilterValue);
-      return matchesSearch && matchesMode && matchesContractor;
+      const matchesContractor = !contractorFilterValue || (contractorFilterValue === 'customer' ? !isContractorPayment : `contractor:${encodeURIComponent(payeeKey)}` === contractorFilterValue);
+      const matchesCategory = !categoryFilterValue || category === categoryFilterValue;
+      return matchesSearch && matchesMode && matchesContractor && matchesCategory;
     }).sort((a, b) => b.date.localeCompare(a.date));
-    document.getElementById('payment-rows').innerHTML = historyRows.map(({ item, payee, date }) => {
+    document.getElementById('payment-rows').innerHTML = historyRows.map(({ item, payee, category, pctLabel, date, isContractorPayment }) => {
       const statusTone = ['Received', 'Paid'].includes(item.status) ? 'text-emerald-700' : 'text-amber-700';
-      return `<tr class="border-t border-border hover:bg-slate-50/60"><td class="px-gutter-md py-gutter-md font-medium">${escapeHtml(payee)}</td><td class="px-gutter-md py-gutter-md text-right tabular-nums">${formatMoney(item.amount)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(date)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.paymentMode || '-')}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.remarks || '-')}</td><td class="px-gutter-md py-gutter-md font-medium ${statusTone}">${escapeHtml(item.status || 'Pending')}</td></tr>`;
-    }).join('') || '<tr><td class="p-gutter-md text-center text-on-surface-muted" colspan="6">No payments match these filters.</td></tr>';
+      const catTone = isContractorPayment ? 'bg-slate-100 text-slate-700' : 'bg-indigo-50 text-indigo-700';
+      return `<tr class="border-t border-border hover:bg-slate-50/60"><td class="px-gutter-md py-gutter-md font-medium">${escapeHtml(payee)}</td><td class="px-gutter-md py-gutter-md"><span class="rounded-md px-2 py-0.5 text-[11px] font-medium ${catTone}">${escapeHtml(category)}</span></td><td class="px-gutter-md py-gutter-md text-right tabular-nums">${formatMoney(item.amount)}</td><td class="px-gutter-md py-gutter-md text-right tabular-nums text-on-surface-muted">${escapeHtml(pctLabel)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(date)}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.paymentMode || '-')}</td><td class="px-gutter-md py-gutter-md">${escapeHtml(item.remarks || '-')}</td><td class="px-gutter-md py-gutter-md font-medium ${statusTone}">${escapeHtml(item.status || 'Pending')}</td></tr>`;
+    }).join('') || '<tr><td class="p-gutter-md text-center text-on-surface-muted" colspan="8">No payments match these filters.</td></tr>';
     const totalPaid = historyRows.filter(({ item }) => item.status === 'Paid' || (item.type !== 'Contractor' && item.status === 'Received')).reduce((sum, { item }) => sum + Number(item.amount || 0), 0);
-    document.getElementById('payment-history-total').innerHTML = `<tr><td class="px-gutter-md py-gutter-md font-semibold" colspan="5">Total Received / Paid (${historyRows.length} shown)</td><td class="px-gutter-md py-gutter-md text-right font-bold tabular-nums text-emerald-700">${formatMoney(totalPaid)}</td></tr>`;
+    document.getElementById('payment-history-total').innerHTML = `<tr><td class="px-gutter-md py-gutter-md font-semibold" colspan="2">Total Received / Paid (${historyRows.length} shown)</td><td class="px-gutter-md py-gutter-md text-right font-bold tabular-nums text-emerald-700">${formatMoney(totalPaid)}</td><td colspan="5"></td></tr>`;
     document.getElementById('payment-modal-project').textContent = `${project.id} · ${project.name || project.customer || 'Installation Project'}`;
   }
 
@@ -1836,9 +2078,9 @@
     const projectContractorSearch = document.getElementById('project-contractor-search');
     if (projectContractorSearch) {
       const selectedContractor = projectContractorSearch.value;
-      const assignedIds = new Set((current.contractors || []).map(item => typeof item === 'string' ? item : item?.id).filter(Boolean));
+      const assignedIds = new Set((current.contractors || []).map(item => typeof item === 'string' ? item : (item?.contractorId || item?.id)).filter(Boolean));
       if (current.contractorId) assignedIds.add(current.contractorId);
-      const assignedNames = new Set((current.contractors || []).map(item => typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name).filter(Boolean).map(name => name.toLowerCase()));
+      const assignedNames = new Set((current.contractors || []).map(item => typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.contractorId || item?.id)?.name).filter(Boolean).map(name => name.toLowerCase()));
       if (current.contractorName) assignedNames.add(current.contractorName.toLowerCase());
       const contractors = Store.list('contractors').filter(item => !assignedIds.has(item.id) && !assignedNames.has(item.name.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
       document.getElementById('project-contractor-options').replaceChildren(...contractors.map(item => new Option(item.name)));
@@ -1846,15 +2088,15 @@
     }
     const assignedContractorsList = document.getElementById('project-assigned-contractors');
     if (assignedContractorsList) {
-      const assigned = (current.contractors || []).map(item => {
-        const record = typeof item === 'string' ? Store.get('contractors', item) : Store.get('contractors', item?.id);
-        return typeof item === 'string'
-          ? { id: item, name: record?.name || item, category: record?.category || '', mobile: record?.mobile || '' }
-          : { id: item?.id || '', name: item?.name || record?.name || 'Contractor', category: item?.category || record?.category || '', mobile: record?.mobile || item?.mobile || '' };
-      });
-      const primaryName = current.contractorName || Store.get('contractors', current.contractorId)?.name;
-      if (primaryName && !assigned.some(item => item.name === primaryName)) assigned.unshift({ id: current.contractorId || '', name: primaryName, primary: true });
-      assignedContractorsList.innerHTML = assigned.length ? assigned.map(item => `<div class="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3"><div class="min-w-0"><div class="flex items-center gap-2 font-semibold"><span class="text-emerald-500">●</span><span class="truncate">${escapeHtml(item.name)}</span></div><p class="ml-4 mt-1 text-sm text-on-surface-muted">${escapeHtml([item.category, item.mobile].filter(Boolean).join(' · ') || 'Contractor')}</p></div><button type="button" data-remove-project-contractor="${escapeHtml(item.id)}" data-contractor-name="${escapeHtml(item.name)}" class="rounded-xl bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100" aria-label="Remove ${escapeHtml(item.name)}">Remove</button></div>`).join('') : '<p class="rounded-2xl border border-dashed border-border bg-white px-4 py-5 text-sm text-on-surface-muted">No contractors assigned to this project yet.</p>';
+      const assigned = projectAssignments(current);
+      const pvNow = projectValue(current);
+      const payments = Store.list('payments', item => item.projectId === current.id);
+      assignedContractorsList.innerHTML = assigned.length ? assigned.map(item => {
+        const summary = contractorSummary(effectiveAssignment(item, pvNow), payments, pvNow);
+        const categoryBadge = item.category ? `<span class="shrink-0 rounded-md bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-on-surface-muted">${escapeHtml(item.category)}</span>` : '';
+        const hasPaid = summary.paid > 0;
+        return `<div class="space-y-2 rounded-2xl border border-emerald-200 bg-white px-4 py-3"><div class="flex flex-wrap items-center gap-2 font-semibold"><span class="text-emerald-500">●</span><span class="min-w-0 break-words">${escapeHtml(item.name)}</span>${categoryBadge}</div><div class="flex flex-wrap items-end justify-between gap-2 pl-4"><div class="min-w-0"><p class="text-sm text-on-surface-muted">${escapeHtml(termsLine(item, pvNow))}</p><p class="text-caption-sm tabular-nums ${summary.over ? 'text-rose-700' : 'text-emerald-700'}">Paid ${inr(summary.paid)} · Due ${inr(summary.due)}${summary.over ? ` · Over ${inr(summary.over)}` : ''}</p></div><div class="flex shrink-0 items-center gap-2"><button type="button" data-edit-assign="${escapeHtml(item.contractorId || item.id)}" data-contractor-name="${escapeHtml(item.name)}" class="rounded-xl border border-border bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-surface-subtle" aria-label="Edit ${escapeHtml(item.name)} terms">Edit</button><button type="button" data-remove-assign="${escapeHtml(item.contractorId || item.id)}" data-contractor-name="${escapeHtml(item.name)}" class="rounded-xl bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100" aria-label="Remove ${escapeHtml(item.name)}" ${hasPaid ? 'title="Payments already recorded for this contractor"' : ''}>Remove</button></div></div></div>`;
+      }).join('') : '<p class="rounded-2xl border border-dashed border-border bg-white px-4 py-5 text-sm text-on-surface-muted">No contractors assigned to this project yet. Use search above or + Add Contractor.</p>';
       const count = document.getElementById('project-assigned-count');
       if (count) count.textContent = `${assigned.length} assigned`;
     }
@@ -1887,18 +2129,80 @@
     initializeNewContractorDialog();
     document.getElementById('project-new-contractor-open').addEventListener('click', () => {
       const dialog = document.getElementById('new-contractor-dialog');
+      if (ncFormTermsRefresh) ncFormTermsRefresh();
       if (!dialog.open) dialog.showModal();
       document.getElementById('nc-name').focus();
     });
+
+    // Contractor terms panels (assign-existing + add-new dialogs).
+    const pv = () => projectValue(Store.get('projects', projectId));
+    ncFormTermsRefresh = bindTerms('nc-', 'nc-preview', pv);
+    assignTermsRefresh = bindTerms('assign-', 'assign-preview', pv);
+    const assignPanel = document.getElementById('assign-terms');
+    const hideAssignPanel = () => {
+      assignPanel.classList.add('hidden');
+      document.getElementById('assign-error').classList.add('hidden');
+    };
+    // Opens the terms panel prefilled; contractorId '' + category '' keeps the
+    // new-contractor dialog controls untouched (they use the nc- prefix instead).
+    const openAssignPanel = (contractor, existing) => {
+      document.getElementById('assign-terms-name').textContent = existing
+        ? `Edit terms — ${contractor.name || 'Contractor'}`
+        : `Assign ${contractor.name || 'Contractor'}`;
+      document.getElementById('assign-category').value = existing?.category || contractor.category || 'Other';
+      document.getElementById('assign-basis').value = existing?.basis || DEFAULT_BASIS[document.getElementById('assign-category').value] || 'fixed';
+      document.getElementById('assign-fixed').value = existing?.basis === 'fixed' ? (existing.fixedAmount || '') : '';
+      document.getElementById('assign-percent').value = existing?.basis === 'percent' ? (existing.percent || '') : '';
+      document.getElementById('assign-error').classList.add('hidden');
+      assignPanel.dataset.contractorId = contractor.id || '';
+      assignPanel.dataset.editing = existing ? '1' : '';
+      assignPanel.classList.remove('hidden');
+      assignTermsRefresh();
+    };
+    document.getElementById('assign-cancel').addEventListener('click', hideAssignPanel);
+    document.getElementById('assign-confirm').addEventListener('click', () => {
+      const contractorId = assignPanel.dataset.contractorId;
+      const latest = Store.get('projects', projectId);
+      const terms = readTerms('assign-', contractorId, pv());
+      const termsError = validateTerms(terms);
+      if (termsError) {
+        const errorBox = document.getElementById('assign-error');
+        errorBox.textContent = termsError;
+        errorBox.classList.remove('hidden');
+        return;
+      }
+      const contractor = Store.get('contractors', contractorId);
+      terms.name = contractor?.name || '';
+      terms.category = document.getElementById('assign-category').value;
+      saveAssignment(latest, terms);
+      hideAssignPanel();
+      const search = document.getElementById('project-contractor-search');
+      if (search) search.value = '';
+    });
+
     document.getElementById('project-assigned-contractors').addEventListener('click', event => {
-      const button = event.target.closest('[data-remove-project-contractor]');
-      if (!button) return;
+      const editButton = event.target.closest('[data-edit-assign]');
+      if (editButton) {
+        const contractorId = editButton.dataset.editAssign;
+        const latest = Store.get('projects', projectId);
+        const assignment = projectAssignments(latest).find(item => (item.contractorId || item.id) === contractorId);
+        const record = Store.get('contractors', contractorId);
+        openAssignPanel({ id: contractorId, name: assignment?.name || record?.name || 'Contractor', category: record?.category || assignment?.category }, assignment);
+        return;
+      }
+      const removeButton = event.target.closest('[data-remove-assign]') || event.target.closest('[data-remove-project-contractor]');
+      if (!removeButton) return;
+      const contractorId = removeButton.dataset.removeAssign || removeButton.dataset.removeProjectContractor;
+      const contractorName = removeButton.dataset.contractorName || '';
       const latestProject = Store.get('projects', projectId);
-      const contractorId = button.dataset.removeProjectContractor;
-      const contractorName = button.dataset.contractorName;
+      const paid = contractorPaymentsFor(projectId, contractorId, contractorName).filter(item => item.status === 'Paid');
+      if (paid.length) {
+        showContractorFeedback('Payments already recorded for this contractor; remove is blocked.', true);
+        return;
+      }
       const assignments = (latestProject.contractors || []).filter(item => {
-        const id = typeof item === 'string' ? item : item?.id;
-        const name = typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name;
+        const id = typeof item === 'string' ? item : (item?.contractorId || item?.id);
+        const name = typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.contractorId || item?.id)?.name;
         return id !== contractorId && name?.toLowerCase() !== contractorName.toLowerCase();
       });
       const updates = { contractors: assignments };
@@ -1907,29 +2211,26 @@
         updates.contractorName = '';
       }
       Store.update('projects', projectId, updates);
-      document.getElementById('project-contractor-feedback').textContent = `${contractorName} removed from this project.`;
+      showContractorFeedback(`${contractorName || 'Contractor'} removed from this project.`);
       renderProject(projectId);
     });
     document.getElementById('project-assign-selected').addEventListener('click', () => {
-      const latestProject = Store.get('projects', projectId);
       const contractorSearch = document.getElementById('project-contractor-search');
       const contractor = Store.list('contractors', item => item.name.toLowerCase() === contractorSearch.value.trim().toLowerCase())[0];
       if (!contractor) {
-        document.getElementById('project-contractor-feedback').textContent = 'Choose an existing contractor to assign.';
+        showContractorFeedback('Choose an existing contractor to assign.');
         return;
       }
-      const assignments = Array.isArray(latestProject.contractors) ? latestProject.contractors.slice() : [];
-      const alreadyAssigned = assignments.some(item => {
-        const assignedName = typeof item === 'string' ? Store.get('contractors', item)?.name || item : item?.name || Store.get('contractors', item?.id)?.name;
-        return assignedName?.toLowerCase() === contractor.name.toLowerCase();
-      }) || latestProject.contractorId === contractor.id || latestProject.contractorName?.toLowerCase() === contractor.name.toLowerCase();
-      if (!alreadyAssigned) {
-        assignments.push({ id: contractor.id, name: contractor.name, category: contractor.category || 'Installation', budget: 0 });
-        Store.update('projects', projectId, { contractors: assignments });
+      const latestProject = Store.get('projects', projectId);
+      const alreadyAssigned = projectAssignments(latestProject).some(item => (item.contractorId || item.id) === contractor.id)
+        || latestProject.contractorId === contractor.id
+        || latestProject.contractorName?.toLowerCase() === contractor.name.toLowerCase();
+      if (alreadyAssigned) {
+        showContractorFeedback(`${contractor.name} is already assigned, use Edit to change terms.`, true);
+        return;
       }
-      contractorSearch.value = '';
-      document.getElementById('project-contractor-feedback').textContent = alreadyAssigned ? `${contractor.name} is already assigned to this project.` : `${contractor.name} assigned to this project.`;
-      renderProject(projectId);
+      showContractorFeedback('');
+      openAssignPanel(contractor, null);
     });
     renderProject(projectId);
     window.addEventListener('storage', event => {
@@ -1970,20 +2271,115 @@
     const paymentForSelect = document.getElementById('payment-for-select');
     const newPayeeWrap = document.getElementById('new-payee-wrap');
     const newPayeeInput = document.getElementById('pay-new-name');
+    const amountInput = paymentForm.elements.amount;
+    const payPercentWrap = document.getElementById('pay-percent-wrap');
+    const payPercentInput = document.getElementById('pay-percent');
+    const payeeTermsStrip = document.getElementById('payee-terms');
+    const payFullBalanceBtn = document.getElementById('pay-full-balance');
+    const payOverWarning = document.getElementById('pay-over-warning');
+
+    const selectedPayeeContext = () => {
+      const val = paymentForSelect.value;
+      if (!val || !val.startsWith('contractor:')) return null;
+      const key = decodeURIComponent(val.slice('contractor:'.length));
+      const latestProject = Store.get('projects', projectId);
+      const pvNow = projectValue(latestProject);
+      const assigned = projectAssignments(latestProject).map(item => effectiveAssignment(item, pvNow));
+      const assignment = assigned.find(item => (item.contractorId || item.id) === key || item.name === key);
+      if (!assignment) return null;
+      const paymentsNow = Store.list('payments', item => item.projectId === projectId);
+      const summary = contractorSummary(assignment, paymentsNow, pvNow);
+      return { assignment, summary, pvNow };
+    };
+
+    const refreshOverWarning = () => {
+      const ctx = selectedPayeeContext();
+      const amt = Number(amountInput.value) || 0;
+      if (ctx && ctx.summary.amount > 0 && amt > ctx.summary.due) {
+        payOverWarning.textContent = `This exceeds the due amount by ${inr(amt - ctx.summary.due)}`;
+        payOverWarning.classList.remove('hidden');
+      } else {
+        payOverWarning.textContent = '';
+        payOverWarning.classList.add('hidden');
+      }
+    };
+
+    const updatePayeeTerms = () => {
+      const ctx = selectedPayeeContext();
+      if (!ctx) {
+        payeeTermsStrip.classList.add('hidden');
+        payPercentWrap.classList.add('hidden');
+        payFullBalanceBtn.classList.add('hidden');
+        payOverWarning.classList.add('hidden');
+        payPercentInput.value = '';
+        return;
+      }
+      const { assignment, summary, pvNow } = ctx;
+      const isPercent = assignment.basis === 'percent';
+      document.getElementById('payee-terms-name').textContent = assignment.name || 'Contractor';
+      document.getElementById('payee-terms-category').textContent = assignment.category || 'Other';
+      document.getElementById('payee-terms-basis').textContent = termsLine(assignment, pvNow);
+      document.getElementById('payee-terms-amount').textContent = inr(summary.amount);
+      document.getElementById('payee-terms-paid').textContent = isPercent ? `${inr(summary.paid)} (${summary.paidPct}%)` : inr(summary.paid);
+      document.getElementById('payee-terms-due').textContent = inr(summary.due);
+      const bar = document.getElementById('payee-terms-bar');
+      bar.style.width = `${Math.min(100, summary.paidPct)}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${summary.over > 0 ? 'bg-rose-600' : 'bg-emerald-600'}`;
+      payeeTermsStrip.classList.remove('hidden');
+      payPercentWrap.classList.toggle('hidden', !isPercent);
+      payFullBalanceBtn.classList.toggle('hidden', isPercent);
+      if (!isPercent) payFullBalanceBtn.disabled = summary.due <= 0;
+      if (isPercent) {
+        const amt = Number(amountInput.value) || 0;
+        payPercentInput.value = amt > 0 && summary.amount > 0 ? String(Math.round(amt * 1000 / summary.amount) / 10) : '';
+      } else {
+        payPercentInput.value = '';
+      }
+      refreshOverWarning();
+    };
+
     const updatePaymentTypeFields = () => {
       const contractorPayment = paymentForSelect.value !== 'customer';
       const isNewPayee = paymentForSelect.value === 'new';
       newPayeeWrap.classList.toggle('hidden', !isNewPayee);
       newPayeeInput.required = isNewPayee;
       const status = paymentForm.elements.status;
-      const currentStatus = status.value;
       status.innerHTML = contractorPayment ? '<option>Pending</option><option>Paid</option>' : '<option>Pending</option><option>Received</option>';
-      status.value = [...status.options].some(option => option.value === currentStatus) ? currentStatus : contractorPayment ? 'Paid' : 'Received';
+      status.value = contractorPayment ? 'Paid' : 'Received';
+      updatePayeeTerms();
     };
     paymentForSelect.addEventListener('change', updatePaymentTypeFields);
+    payPercentInput.addEventListener('input', () => {
+      const ctx = selectedPayeeContext();
+      if (!ctx || ctx.assignment.basis !== 'percent' || ctx.summary.amount <= 0) return;
+      const raw = payPercentInput.value.trim();
+      if (raw === '') { amountInput.value = ''; refreshOverWarning(); return; }
+      const pct = Number(raw);
+      amountInput.value = Number.isFinite(pct) && pct >= 0 ? String(Math.round(ctx.summary.amount * pct / 100)) : '';
+      refreshOverWarning();
+    });
+    amountInput.addEventListener('input', () => {
+      const ctx = selectedPayeeContext();
+      if (ctx && ctx.assignment.basis === 'percent' && ctx.summary.amount > 0) {
+        const raw = amountInput.value.trim();
+        if (raw === '') payPercentInput.value = '';
+        else {
+          const amt = Number(raw);
+          payPercentInput.value = Number.isFinite(amt) && amt >= 0 ? String(Math.round(amt * 1000 / ctx.summary.amount) / 10) : '';
+        }
+      }
+      refreshOverWarning();
+    });
+    payFullBalanceBtn.addEventListener('click', () => {
+      const ctx = selectedPayeeContext();
+      if (!ctx) return;
+      amountInput.value = ctx.summary.due > 0 ? String(ctx.summary.due) : '';
+      refreshOverWarning();
+    });
     updatePaymentTypeFields();
     document.getElementById('add-payment-button').addEventListener('click', () => {
       paymentForm.elements.paymentDate.value = new Date().toISOString().slice(0, 10);
+      updatePaymentTypeFields();
       if (!paymentModal.open) paymentModal.showModal();
       paymentForSelect.focus();
     });
@@ -1998,10 +2394,13 @@
     document.getElementById('payment-history-search').addEventListener('input', () => renderPayments(Store.get('projects', projectId)));
     document.getElementById('payment-mode-filter').addEventListener('change', () => renderPayments(Store.get('projects', projectId)));
     document.getElementById('payment-contractor-filter').addEventListener('change', () => renderPayments(Store.get('projects', projectId)));
+    document.getElementById('payment-category-filter')?.addEventListener('change', () => renderPayments(Store.get('projects', projectId)));
     document.getElementById('reset-payment-filters').addEventListener('click', () => {
       document.getElementById('payment-history-search').value = '';
       document.getElementById('payment-mode-filter').value = '';
       document.getElementById('payment-contractor-filter').value = '';
+      const catFilter = document.getElementById('payment-category-filter');
+      if (catFilter) catFilter.value = '';
       renderPayments(Store.get('projects', projectId));
     });
     paymentForm.addEventListener('submit', event => {
@@ -2009,25 +2408,37 @@
       const values = Object.fromEntries(new FormData(paymentForm).entries());
       const { paymentFor, payNewName, ...paymentValues } = values;
       const type = paymentFor === 'customer' ? 'Customer' : 'Contractor';
+      const amountNum = Number(values.amount) || 0;
+      const latestProject = Store.get('projects', projectId);
+      const pvNow = projectValue(latestProject);
+      const assignedNow = projectAssignments(latestProject).map(item => effectiveAssignment(item, pvNow));
       let contractor = '';
       let contractorId = '';
+      let category = type === 'Customer' ? 'Customer' : 'Other';
+      let percentOfContract = null;
       if (paymentFor.startsWith('contractor:')) {
-        contractor = decodeURIComponent(paymentFor.slice('contractor:'.length));
-        contractorId = Store.list('contractors', item => item.name === contractor)[0]?.id || '';
+        const key = decodeURIComponent(paymentFor.slice('contractor:'.length));
+        const assignment = assignedNow.find(item => (item.contractorId || item.id) === key || item.name === key);
+        const record = assignment ? Store.get('contractors', assignment.contractorId || assignment.id) : (Store.get('contractors', key) || Store.list('contractors', item => item.name === key)[0]);
+        contractorId = assignment?.contractorId || assignment?.id || record?.id || '';
+        contractor = assignment?.name || record?.name || key;
+        category = assignment?.category || record?.category || 'Other';
+        const contractAmt = assignment ? contractorAmount(assignment, pvNow) : 0;
+        if (contractAmt > 0) percentOfContract = Math.round(amountNum * 1000 / contractAmt) / 10;
       } else if (paymentFor === 'new') {
         contractor = payNewName.trim();
         let record = Store.list('contractors', item => item.name.toLowerCase() === contractor.toLowerCase())[0];
-        if (!record) record = Store.create('contractors', { name: contractor, category: 'Installation' });
+        if (!record) record = Store.create('contractors', { name: contractor, category: 'Other' });
         contractor = record.name;
         contractorId = record.id;
-        const latestProject = Store.get('projects', projectId);
+        category = record.category || 'Other';
         const assignments = Array.isArray(latestProject.contractors) ? latestProject.contractors.slice() : [];
-        if (!assignments.some(item => (typeof item === 'string' ? Store.get('contractors', item)?.name : item?.name || Store.get('contractors', item?.id)?.name)?.toLowerCase() === contractor.toLowerCase())) {
-          assignments.push({ id: contractorId, name: contractor, budget: 0 });
+        if (!assignments.some(item => (typeof item === 'string' ? Store.get('contractors', item)?.name : item?.name || Store.get('contractors', item?.contractorId || item?.id)?.name)?.toLowerCase() === contractor.toLowerCase())) {
+          assignments.push({ id: contractorId, contractorId, name: contractor, category, basis: 'fixed', fixedAmount: 0, percent: 0, baseAmount: 0, amount: 0 });
           Store.update('projects', projectId, { contractors: assignments });
         }
       }
-      const payment = Store.create('payments', { ...paymentValues, type, contractor, contractorId, projectId, customerId: project.customerId, amount: Number(values.amount) || 0 });
+      const payment = Store.create('payments', { ...paymentValues, type, contractor, contractorId, category, percentOfContract, projectId, customerId: project.customerId, amount: amountNum });
       if (payment.type !== 'Contractor' && ['Received', 'Paid'].includes(payment.status)) {
         const received = Store.list('payments', item => item.projectId === projectId && item.type !== 'Contractor' && ['Received','Paid'].includes(item.status))
           .reduce((sum, item) => sum + Number(item.amount || 0), 0);

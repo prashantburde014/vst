@@ -158,7 +158,25 @@ aside[aria-label="Primary sidebar"] nav a .material-symbols-outlined, aside[aria
 body.sidebar-collapsed aside[aria-label="Primary sidebar"] { width: 76px !important; padding-left: 12px !important; padding-right: 12px !important; }
 body.sidebar-collapsed aside[aria-label="Primary sidebar"] nav a, body.sidebar-collapsed aside[aria-label="Primary sidebar"] > div:last-child a { justify-content: center; padding-left: 8px !important; padding-right: 8px !important; }
 body.sidebar-collapsed aside[aria-label="Primary sidebar"] nav a.justify-between > .material-symbols-outlined:last-child { display: none !important; }
-body.sidebar-collapsed aside[aria-label="Primary sidebar"] nav a span:not(.material-symbols-outlined), body.sidebar-collapsed aside[aria-label="Primary sidebar"] > div:last-child a span:not(.material-symbols-outlined), body.sidebar-collapsed aside[aria-label="Primary sidebar"] .brand-logo { display: none !important; }
+body.sidebar-collapsed aside[aria-label="Primary sidebar"] nav a > span:not(.material-symbols-outlined):not(:has(.material-symbols-outlined)), body.sidebar-collapsed aside[aria-label="Primary sidebar"] nav a > span:has(.material-symbols-outlined) > span:not(.material-symbols-outlined), body.sidebar-collapsed aside[aria-label="Primary sidebar"] > div:last-child a > span:not(.material-symbols-outlined), body.sidebar-collapsed aside[aria-label="Primary sidebar"] .hrm-nav-heading > span:not(.material-symbols-outlined), body.sidebar-collapsed aside[aria-label="Primary sidebar"] .hrm-nav-chevron, body.sidebar-collapsed aside[aria-label="Primary sidebar"] .brand-logo { display: none !important; }
+body.sidebar-collapsed aside[aria-label="Primary sidebar"] nav a > span:has(.material-symbols-outlined) { display: flex !important; align-items: center; justify-content: center; }
+body.sidebar-collapsed aside[aria-label="Primary sidebar"] .hrm-nav-heading { justify-content: center; padding-left: 8px; padding-right: 8px; }
+body.sidebar-collapsed aside[aria-label="Primary sidebar"] .hrm-nav-links { margin-left: 0; padding-left: 0; border-left: 0; }
+
+/* Fixed desktop app shell: sidebar and topbar stay pinned; overflowing content scrolls inside its own pane. */
+body:has(> div > aside[aria-label="Primary sidebar"]) { height: 100vh; height: 100dvh; overflow: hidden; }
+body > div:has(> aside[aria-label="Primary sidebar"]) { height: 100vh; height: 100dvh; min-height: 0 !important; overflow: hidden; }
+body > div:has(> aside[aria-label="Primary sidebar"]) > aside[aria-label="Primary sidebar"] { position: relative; height: 100% !important; min-height: 0 !important; overflow-y: auto; overflow-x: hidden; flex-shrink: 0; }
+body > div:has(> aside[aria-label="Primary sidebar"]) > aside[aria-label="Primary sidebar"] + div { height: 100%; min-height: 0; min-width: 0; overflow: visible; }
+body > div:has(> aside[aria-label="Primary sidebar"]) > aside[aria-label="Primary sidebar"] + div > header { flex: 0 0 auto; position: relative; z-index: 20; }
+body > div:has(> aside[aria-label="Primary sidebar"]) > aside[aria-label="Primary sidebar"] + div > main { flex: 1 1 auto; min-height: 0 !important; overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media print {
+  body:has(> div > aside[aria-label="Primary sidebar"]),
+  body > div:has(> aside[aria-label="Primary sidebar"]),
+  body > div:has(> aside[aria-label="Primary sidebar"]) > aside[aria-label="Primary sidebar"],
+  body > div:has(> aside[aria-label="Primary sidebar"]) > aside[aria-label="Primary sidebar"] + div,
+  body > div:has(> aside[aria-label="Primary sidebar"]) > aside[aria-label="Primary sidebar"] + div > main { height: auto !important; overflow: visible !important; }
+}
 body.sidebar-collapsed aside[aria-label="Primary sidebar"] a[href="dashboard_v2.html"] img[alt="VTS LiftCare"] { width: 48px !important; height: 42px !important; }
 body.sidebar-collapsed aside[aria-label="Primary sidebar"] .brand-logo img { width: 48px !important; height: 42px !important; }
 .page-transition-loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(247,247,245,.86); }

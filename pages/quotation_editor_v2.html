@@ -8,26 +8,69 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lift Quotation Editor - LiftCare</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = { theme: { extend: { colors: {
+      primary: '#4F46E5', 'on-primary': '#FFFFFF', 'primary-hover': '#4338CA', 'primary-soft': '#EEF2FF',
+      canvas: '#F4F3FF', surface: '#FFFFFF', 'surface-subtle': '#F8FAFC',
+      'on-surface': '#1E1B4B', 'on-surface-muted': '#475569', border: '#E2E8F0',
+      'status-success-bg': '#DCFCE7', 'status-success-text': '#166534',
+      'status-warning-bg': '#FEF3C7', 'status-warning-text': '#92400E',
+      'status-danger-bg': '#FEE2E2', 'status-danger-text': '#991B1B',
+      'status-info-bg': '#DBEAFE', 'status-info-text': '#1E40AF'
+    }, spacing: { 'gutter-xs':'4px','gutter-sm':'8px','gutter-md':'12px','gutter-lg':'16px','gutter-xl':'24px' },
+    fontFamily: { title:['Inter','sans-serif'], body:['Inter','sans-serif'], caption:['Inter','sans-serif'] },
+    borderRadius: { 'sm':'8px', DEFAULT:'10px', md:'16px', lg:'20px', full:'9999px' },
+    fontSize: { 'title-lg':['22px',{lineHeight:'28px',letterSpacing:'-0.3px',fontWeight:'700'}], 'body-md':['14px',{lineHeight:'20px'}], 'caption-sm':['12px',{lineHeight:'16px'}] } } } };
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300,0&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="../css/demo.css">
+  <style>
+    .material-symbols-outlined { display:inline-block; width:1em; height:1em; line-height:1 !important; box-sizing:content-box; overflow:hidden; white-space:nowrap; direction:ltr; vertical-align:middle; }
+    .brand-logo img { width:150px; height:64px; object-fit:contain; }
+    aside[aria-label="Primary sidebar"] nav a[data-module="quotations"] { min-height:46px; }
+    aside[aria-label="Primary sidebar"] nav a[data-module="quotations"].bg-primary { color:#fff !important; }
+    aside[aria-label="Primary sidebar"] nav a[data-module="quotations"] > span:first-child { min-width:0; }
+    aside[aria-label="Primary sidebar"] nav a[data-module="quotations"] > span:last-child { flex:0 0 auto; }
+  </style>
   <script defer src="../js/checklist_template.js"></script>
   <script defer src="../js/store.js"></script>
   <script defer src="../js/quotation_helpers.js"></script>
   <script defer src="../js/demo.js"></script>
 </head>
 <body class="auth-pending bg-canvas text-on-surface font-body antialiased">
-  <div class="min-h-screen flex flex-col">
-    <header class="sticky top-0 z-20 flex items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-xl py-gutter-md shadow-sm">
-      <a data-module="quotations" href="quotations_v2.html" class="inline-flex items-center gap-gutter-sm text-primary font-medium">← Back to Quotations</a>
-      <div class="flex items-center gap-gutter-md"><a data-module="settings" href="settings_custom_form_builder_v2.html" class="text-on-surface-muted">Settings</a><span class="auth-profile"></span></div>
-    </header>
-    <main class="mx-auto w-full max-w-7xl flex-1 space-y-gutter-lg p-gutter-xl">
-      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
-        <div><p class="font-caption text-caption-sm text-on-surface-muted">Quotations / Full lift proposal</p><h1 id="quotation-editor-title" class="font-title text-title-lg">Lift Quotation</h1></div>
-        <div class="flex items-center gap-gutter-sm"><a data-module="quotations" href="quotations_v2.html" class="rounded border border-border px-gutter-lg py-gutter-sm">Cancel</a><button id="qe-save" type="button" class="rounded bg-primary px-gutter-lg py-gutter-sm font-medium text-on-primary">Save Quotation</button></div>
+  <div class="min-h-screen flex">
+    <aside aria-label="Primary sidebar" class="w-60 shrink-0 bg-surface border-r border-border min-h-screen flex flex-col justify-between p-gutter-lg">
+      <div class="space-y-gutter-lg">
+        <a class="brand-logo flex items-center" href="dashboard_v2.html"><img src="../assets/logo.jpg" alt="VTS Vertistep Parkon Private Limited"></a>
+        <nav aria-label="Primary navigation" class="space-y-gutter-xs">
+          <a data-module="dashboard" href="dashboard_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">home</span><span>Dashboard</span></a>
+          <a data-module="leads" href="leads_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">groups</span><span>CRM &amp; Customers</span></a>
+          <a data-module="quotations" href="quotations_v2.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-body text-body-md font-medium shadow-sm"><span class="flex items-center gap-gutter-md"><span class="material-symbols-outlined text-[18px]">description</span><span>Quotations</span></span><span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+          <a data-module="projects" href="projects_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">engineering</span><span>Projects</span></a>
+          <a data-module="amc" href="amc_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">verified_user</span><span>AMC &amp; Maintenance</span></a>
+          <a data-module="breakdowns" href="breakdowns_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">build</span><span>Service &amp; Breakdowns</span></a>
+          <a data-module="inventory" href="inventory_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">inventory_2</span><span>Inventory</span></a>
+          <div class="hrm-nav-group"><button type="button" class="hrm-nav-heading" aria-expanded="false" aria-controls="hrm-nav-links"><span class="material-symbols-outlined">badge</span><span>HRM</span><span class="material-symbols-outlined hrm-nav-chevron" aria-hidden="true">expand_more</span></button><div id="hrm-nav-links" class="hrm-nav-links" hidden><a data-module="attendance_admin" href="attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">badge</span><span>Employees &amp; Attendance</span></a><a data-module="attendance_self" href="my_home_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">home</span><span>My Home</span></a><a data-module="attendance_self" href="my_attendance_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">calendar_month</span><span>My Attendance</span></a><a data-module="attendance_self" href="my_leaves_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event_available</span><span>My Leaves</span></a><a data-module="attendance_self" href="my_holidays_v2.html" class="hrm-nav-link flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined">event</span><span>Holidays</span></a></div></div><a data-module="attendance_self" href="my_home_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">event_available</span><span>My Attendance</span></a>
+          <a data-module="reports" href="reports_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">bar_chart</span><span>Reports</span></a>
+        </nav>
       </div>
-      <div id="quotation-editor-content" class="space-y-gutter-lg" aria-live="polite"></div>
-    </main>
+      <div class="pt-gutter-md border-t border-border"><a data-module="settings" href="settings_custom_form_builder_v2.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded text-on-surface-muted hover:bg-primary-soft hover:text-primary font-body text-body-md"><span class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a></div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-20 flex min-h-[68px] items-center justify-between gap-gutter-md border-b border-border bg-surface px-gutter-xl py-gutter-md shadow-sm">
+        <div><a data-module="quotations" href="quotations_v2.html" class="inline-flex items-center gap-gutter-sm text-primary font-medium">← Back to Quotations</a></div>
+      </header>
+      <main class="w-full flex-1 space-y-gutter-lg p-gutter-xl">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div><p class="font-caption text-caption-sm text-on-surface-muted">Quotations / Full lift proposal</p><h1 id="quotation-editor-title" class="font-title text-title-lg">Lift Quotation</h1></div>
+          <div class="flex items-center gap-gutter-sm"><a data-module="quotations" href="quotations_v2.html" class="rounded border border-border bg-surface px-gutter-lg py-gutter-sm">Cancel</a><button id="qe-save" type="button" class="rounded bg-primary px-gutter-lg py-gutter-sm font-medium text-on-primary">Save Quotation</button></div>
+        </div>
+        <div id="quotation-editor-content" class="space-y-gutter-lg" aria-live="polite"></div>
+      </main>
+    </div>
   </div>
 </body>
 </html>
