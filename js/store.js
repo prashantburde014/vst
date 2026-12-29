@@ -39,23 +39,67 @@
       'We, in the meantime, assure you of our best attention and services at all times.'
     ],
     paymentTerms: [
-      { percent: 10, description: 'With confirmed purchase order' },
-      { percent: 70, description: 'Before material dispatch' },
-      { percent: 10, description: 'On installation completion' },
-      { percent: 10, description: 'On testing and handover' }
-    ],
+      {
+            "percent": 10,
+            "description": "10% of total contract value at the time of order confirmation."
+      },
+      {
+            "percent": 70,
+            "description": "70% of total contract value against start of production."
+      },
+      {
+            "percent": 10,
+            "description": "10% of total contract value at start of installation work."
+      },
+      {
+            "percent": 10,
+            "description": "10% of total contract value after completion of the lift, but before or on handover."
+      }
+],
+    paymentNote: 'Note: 18% GST is applicable on the offered net value as per the tax clause.',
     bank: { beneficiary: 'Vertical Transportation System', bankName: 'IDFC First Bank', accountNumber: '10145857841', branch: 'Indore', ifsc: 'IDFB0041271' },
-    taxesClause: 'All applicable taxes are exclusive unless stated otherwise. Any tax rate change or statutory levy introduced after the quotation date will be charged at the applicable rate.',
-    freeMaintenanceClause: 'Free maintenance is provided for 12 months from physical completion and handover, including parts against manufacturing defects. This period is not extended due to delays at site after the equipment is ready for handover.',
-    deliveryClause: 'Delivery and erection are estimated at 15 weeks from the later of receipt of order, advance payment, approved layout, technical settlement, site readiness and availability of power.',
+    taxesClause: "The contract net value is exclusive of all applicable present indirect taxes, levies, duties, cess and surcharges, which are to be paid as agreed and mutually discussed by both parties. Timely documentation is the essence of this tax clause. Any variation in the present or future taxation structure, or introduction of additional taxes by State, Central or local authorities (including but not limited to CGST, SGST, IGST, UTGST and cess), will be charged to you.",
+    freeMaintenanceClause: "Free maintenance is for 12 months from the date we inform you of the physical completion of installation / elevator handover, with free service and guarantee of parts (manufacturing defects only). This start date remains unchanged irrespective of any delay in building completion, inspection, taking over or commencing use of the elevator.",
+    deliveryTerms: [
+      "We will complete the elevator installation in 15 weeks from the date of receipt of order, advance payment, layout approval and settlement of all technical details, site readiness and availability of proper power supply, whichever is later.",
+      "If during site inspection we observe a delay in completion of the elevator pit, shaft and machine room or availability of power supply, we may at our option delay final assembly and shipment of materials to synchronize with hoistway and machine room completion. A fresh completion date will then be given, depending on the minimum installation time indicated in point 1."
+],
     notes: [
-      'Offer is valid for 30 days from the quotation date.',
-      'Legal ownership of supplied material remains with VTS until full payment is received.',
-      'Advance payments are non-refundable once procurement is initiated.',
-      'Courts at Nagpur shall have jurisdiction.'
-    ],
-    civilScope: ['Lift well and shaft construction as per approved drawings', 'Pit, overhead and machine space readiness', 'Necessary openings, lintels and supports', 'Pit ladder supply and fixing by VTS'],
-    electricalScope: ['Power supply and main switch at machine location', 'Earthing and electrical connection up to the lift controller', 'Adequate temporary power during installation', 'Building wiring and lighting outside the elevator equipment'],
+      "This offer is valid for 30 days and thereafter subject to our reconfirmation.",
+      "Legal possession of the lift will be transferred to you when full payment is made as per the above agreement.",
+      "The advance will not be refunded in any case on cancellation of the order.",
+      "The contract is deemed concluded at Nagpur, and only courts there shall have jurisdiction in any dispute."
+],
+    generalRequirementClause: "All statutory permissions for starting, executing, completing and handing over the works will be obtained by you. Installation will commence after receipt of all statutory approvals applicable under state laws. Fees and any other payments, including liaison for these approvals, will be paid directly by you. We will coordinate inspections required by statutory rules applicable on the order date; any out-of-pocket expense will be to your account.",
+    civilScope: [
+      "All minor builder work related to installation of the elevator.",
+      "Enclosed, lockable material storage near the hoistway, as per our requirement.",
+      "Finished, dry hoistway, machine room and pit, with preparatory work as per IS 14665:2000.",
+      "Lobby architrave work after we complete the entrances. Protect landing doors and fixtures from damage during this work.",
+      "Prevent water seeping into the hoistway.",
+      "Ventilate the headroom with rain-protected windows or louvers. Machine area temperature must not exceed 45°C.",
+      "Whitewash and plaster the hoistway before installation starts.",
+      "Make buffer blocks in the lift pit (markings by VTS as per layout).",
+      "Provide lintels at each landing as specified in the VTS layout.",
+      "Provide necessary hoisting beams / hooks.",
+      "Supply and fixing of pit ladder by VTS.",
+      "Only authorized VTS Elevators personnel shall remove barricades.",
+      "Provide scaffolding as per VTS specification / drawing."
+],
+    electricalScope: [
+      "Necessary electrical and services work is in your scope.",
+      "Single and three phase power as per IS 14665 (Part 2/Sec 1):2000 Clause 5.2, cabling for 3-phase / 1-phase for the car, main switches and two separate earthings terminated in the machine room or controller point as per layout.",
+      "If power is insufficient in quantity or quality, provide an alternative generator supply during commissioning.",
+      "Adequate lighting in shaft, lobby and storeroom as per VTS layout.",
+      "Component failure due to poor power supply or weak earthing is not covered under free replacement.",
+      "No other agency shall tap power from the hoistway after handover of the shaft to VTS.",
+      "Provide a safe, dry, lockable, weatherproof, ventilated storeroom of adequate capacity on the first floor near the shafts until handover to the building owner, with lighting and a 15 A power plug.",
+      "Storage for heavy materials (guide rails, machine, CWT frame, car package) must be accessible by forklift and truck, protected from rain and waterlogging, and within 50 ft of the shafts."
+],
+    closingLines: [
+      "We hope our proposal is in line with your requirement and await your favorable reply.",
+      "Accepted and signed by both parties to make this estimate a legal and valid contract binding on both parties."
+],
     safety: ['Automatic Rescue System (ARS)', 'Manual rescue operation', 'Emergency car light', 'Alarm bell', 'Overspeed governor (OSG)', 'Motor overheat protection', 'Overload protection', 'Infrared safety curtain', 'Phase and single-phase protection'],
     standard: ['Rear handrail', 'Attendant mode', 'Door open / close buttons', 'False call cancellation', 'Voice announcement', 'Two-way intercom', 'Fire operation switch', 'Nudging operation', 'Visual call confirmation'],
     options: [
@@ -143,6 +187,26 @@
     return `${chunks.join(' ')} rupees only`;
   }
 
+  const OLD_QUOTATION_SHORT_DEFAULTS = {
+    paymentTerms: [
+      { percent: 10, description: 'With confirmed purchase order' },
+      { percent: 70, description: 'Before material dispatch' },
+      { percent: 10, description: 'On installation completion' },
+      { percent: 10, description: 'On testing and handover' }
+    ],
+    taxesClause: 'All applicable taxes are exclusive unless stated otherwise. Any tax rate change or statutory levy introduced after the quotation date will be charged at the applicable rate.',
+    freeMaintenanceClause: 'Free maintenance is provided for 12 months from physical completion and handover, including parts against manufacturing defects. This period is not extended due to delays at site after the equipment is ready for handover.',
+    deliveryClause: 'Delivery and erection are estimated at 15 weeks from the later of receipt of order, advance payment, approved layout, technical settlement, site readiness and availability of power.',
+    notes: [
+      'Offer is valid for 30 days from the quotation date.',
+      'Legal ownership of supplied material remains with VTS until full payment is received.',
+      'Advance payments are non-refundable once procurement is initiated.',
+      'Courts at Nagpur shall have jurisdiction.'
+    ],
+    civilScope: ['Lift well and shaft construction as per approved drawings', 'Pit, overhead and machine space readiness', 'Necessary openings, lintels and supports', 'Pit ladder supply and fixing by VTS'],
+    electricalScope: ['Power supply and main switch at machine location', 'Earthing and electrical connection up to the lift controller', 'Adequate temporary power during installation', 'Building wiring and lighting outside the elevator equipment']
+  };
+
   function ensureQuotationSettings() {
     const config = settings();
     const company = config.quotationTemplate?.company;
@@ -151,6 +215,17 @@
     }
     if (company?.address === 'F-7 Shivdarshan Apartment-2, Telephone Nagar, Umred Road, Dighori, Nagpur 440024') company.address = QUOTATION_TEMPLATE_DEFAULTS.company.address;
     if (company?.phone === '+91 7558770781') company.phone = QUOTATION_TEMPLATE_DEFAULTS.company.phone;
+    if (!config.quotationTemplateFullTermsV2 && config.quotationTemplate) {
+      const tpl = config.quotationTemplate;
+      if (JSON.stringify(tpl.paymentTerms) === JSON.stringify(OLD_QUOTATION_SHORT_DEFAULTS.paymentTerms)) tpl.paymentTerms = QUOTATION_TEMPLATE_DEFAULTS.paymentTerms.map(item => ({ ...item }));
+      if (tpl.taxesClause === OLD_QUOTATION_SHORT_DEFAULTS.taxesClause) tpl.taxesClause = QUOTATION_TEMPLATE_DEFAULTS.taxesClause;
+      if (tpl.freeMaintenanceClause === OLD_QUOTATION_SHORT_DEFAULTS.freeMaintenanceClause) tpl.freeMaintenanceClause = QUOTATION_TEMPLATE_DEFAULTS.freeMaintenanceClause;
+      if (tpl.deliveryClause === OLD_QUOTATION_SHORT_DEFAULTS.deliveryClause) delete tpl.deliveryClause;
+      if (JSON.stringify(tpl.notes) === JSON.stringify(OLD_QUOTATION_SHORT_DEFAULTS.notes)) tpl.notes = [...QUOTATION_TEMPLATE_DEFAULTS.notes];
+      if (JSON.stringify(tpl.civilScope) === JSON.stringify(OLD_QUOTATION_SHORT_DEFAULTS.civilScope)) tpl.civilScope = [...QUOTATION_TEMPLATE_DEFAULTS.civilScope];
+      if (JSON.stringify(tpl.electricalScope) === JSON.stringify(OLD_QUOTATION_SHORT_DEFAULTS.electricalScope)) tpl.electricalScope = [...QUOTATION_TEMPLATE_DEFAULTS.electricalScope];
+      config.quotationTemplateFullTermsV2 = true;
+    }
     config.quotationTemplate = mergeDefaults(config.quotationTemplate, QUOTATION_TEMPLATE_DEFAULTS);
     config.specOptions = mergeDefaults(config.specOptions, QUOTATION_SPEC_OPTION_DEFAULTS);
     config.liftPresets = Array.isArray(config.liftPresets) ? config.liftPresets : QUOTATION_LIFT_PRESET_DEFAULTS.map(preset => ({ ...preset }));
@@ -166,6 +241,14 @@
     rows.forEach((quote, index) => {
       const defaults = quotationDefaults(quote, index);
       const migrated = { ...quote, ...defaults };
+      if (migrated.terms) {
+        if (JSON.stringify(migrated.terms.payment) === JSON.stringify(OLD_QUOTATION_SHORT_DEFAULTS.paymentTerms)) {
+          migrated.terms = { ...migrated.terms, payment: QUOTATION_TEMPLATE_DEFAULTS.paymentTerms.map(item => ({ ...item })) };
+        }
+        if (JSON.stringify(migrated.terms.notes) === JSON.stringify(OLD_QUOTATION_SHORT_DEFAULTS.notes)) {
+          migrated.terms = { ...migrated.terms, notes: [...QUOTATION_TEMPLATE_DEFAULTS.notes] };
+        }
+      }
       if (JSON.stringify(quote) !== JSON.stringify(migrated)) { Object.assign(quote, migrated); changed = true; }
     });
     if (changed) write('quotations', rows);

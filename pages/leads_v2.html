@@ -280,6 +280,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (window.location.hash === '#new') history.replaceState(null, '', window.location.pathname);
     }
     function saveLeadV2() {
+ console.log("click............")
+
       const tbody = document.getElementById('leads-tbody');
       const id = 'LD-' + (1043 + tbody.children.length - 3);
       const name = document.getElementById('lead-name-v2').value.trim() || 'New Customer';
@@ -298,6 +300,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       closeLeadModalV2();
     }
     if (window.location.hash === '#new') openLeadModalV2();
+
+
+    function titleCaseName(name) {
+    if (!name) return '';
+
+    return name
+        .trim()
+        .toLowerCase()
+        .replace(/\b\w/g, char => char.toUpperCase());
+}
+
   </script>
 
 

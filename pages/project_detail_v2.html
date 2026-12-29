@@ -172,31 +172,62 @@
             <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200"><div id="collectionBar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width:0%"></div></div>
           </article>
           <article class="flex flex-col justify-between rounded-lg border border-border bg-white p-gutter-lg">
-            <div class="flex items-center justify-between"><span class="text-caption-sm font-semibold uppercase tracking-wide text-on-surface-muted">Contractor Budget</span><span id="kpiOverBudgetBadge" class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-caption-sm font-semibold text-emerald-700">Over Budget: ₹ 0</span></div>
+            <div class="flex items-center justify-between gap-2"><span class="text-caption-sm font-semibold uppercase tracking-wide text-on-surface-muted">Contractor Budget</span><div class="flex items-center gap-1.5"><span id="kpiOverBudgetBadge" class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-caption-sm font-semibold text-emerald-700">Over Budget: ₹ 0</span><button id="contractor-budget-info-btn" type="button" aria-label="View contractor budget breakdown" aria-expanded="false" aria-controls="contractor-budget-popover" class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#C9151D]/30"><span class="material-symbols-outlined text-[16px]">info</span></button></div></div>
             <div class="mt-3 grid grid-cols-3 gap-2"><div><p class="text-caption-sm text-on-surface-muted">Total Budget</p><p id="kpiTotalBudget" class="mt-0.5 text-sm font-bold tabular-nums">₹ 0</p></div><div><p class="text-caption-sm text-on-surface-muted">Paid</p><p id="kpiContPaid" class="mt-0.5 text-sm font-bold tabular-nums text-emerald-700">₹ 0</p></div><div><p class="text-caption-sm text-on-surface-muted">Due</p><p id="kpiContDue" class="mt-0.5 text-sm font-bold tabular-nums">₹ 0</p></div></div>
             <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200"><div id="contractorSpendBar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width:0%"></div></div>
             <p id="kpiContractorSettled" class="mt-2 text-caption-sm text-on-surface-muted">0 of 0 contractors settled</p>
           </article>
           <article class="flex flex-col justify-between rounded-lg border border-border bg-white p-gutter-lg">
             <div class="flex items-center justify-between"><span class="text-caption-sm font-semibold uppercase tracking-wide text-on-surface-muted">Margin &amp; Health</span><span id="projectHealthBadge" class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-caption-sm font-semibold text-emerald-700">Healthy</span></div>
-            <div class="mt-3 grid grid-cols-2 gap-3"><div><p class="text-caption-sm text-on-surface-muted">Projected Margin</p><p id="kpiMargin" class="mt-0.5 text-base font-bold tabular-nums text-emerald-700">₹ 0</p></div><div><p class="text-caption-sm text-on-surface-muted">Overdue Payments</p><p id="kpiOverdue" class="mt-0.5 text-base font-bold tabular-nums">0</p></div></div>
+            <div class="mt-3 grid grid-cols-2 gap-3"><div><p class="text-caption-sm text-on-surface-muted">Projected Margin</p><p id="kpiMargin" class="mt-0.5 text-base font-bold tabular-nums text-emerald-700">₹ 0</p></div><div><p id="kpiOverdue" class="mt-0.5 text-base font-bold tabular-nums">0</p><p class="text-caption-sm text-on-surface-muted">Overdue Payments</p></div></div>
             <p id="marginPercentNote" class="mt-3 text-caption-sm text-on-surface-muted">0% estimated gross margin after contractor allocation</p>
           </article>
         </div>
 
+        <div id="contractor-budget-popover" role="dialog" aria-label="Contractor Budget Breakdown" class="fixed z-50 hidden w-[min(700px,calc(100vw-2rem))] max-h-[75vh] overflow-auto rounded-xl border border-border bg-white shadow-2xl">
+          <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-white px-4 py-3">
+            <div class="flex items-center gap-2"><h3 class="font-body text-sm font-semibold text-on-surface">Contractor Breakdown</h3><span id="contractor-breakdown-badge" class="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">No contractor</span></div>
+            <button id="contractor-budget-popover-close" type="button" aria-label="Close breakdown" class="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><span class="material-symbols-outlined text-[18px]">close</span></button>
+          </div>
+          <div id="contractor-budget-popover-body" class="overflow-x-auto"></div>
+        </div>
+
         <section class="overflow-hidden rounded-lg border border-border bg-white">
-          <div class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-border px-gutter-lg py-gutter-md">
-            <h2 class="font-body font-semibold">Payment History</h2>
-            <div class="flex flex-wrap items-center justify-end gap-gutter-sm">
-              <input id="payment-history-search" type="search" placeholder="Search payments..." aria-label="Search payment history" class="h-9 w-44 rounded-md border-border text-sm">
+          <div class="space-y-3 border-b border-border px-gutter-lg py-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <h2 id="payment-history-title" class="font-body font-semibold">All payments · By date · 0 payments</h2>
+              <div class="inline-flex rounded-lg border border-border bg-slate-50 p-1" role="group" aria-label="Payment history grouping">
+                <button id="payment-view-by-date" type="button" data-payment-view="date" aria-pressed="true" class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-caption-sm font-bold transition-colors bg-[#C9151D] text-white"><span class="material-symbols-outlined text-[16px]">calendar_today</span>By date</button>
+                <button id="payment-view-by-contractor" type="button" data-payment-view="contractor" aria-pressed="false" class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-caption-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"><span class="material-symbols-outlined text-[16px]">group</span>By contractor</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-border -mx-gutter-lg px-gutter-lg">
+              <div class="flex items-center gap-6 overflow-x-auto" role="tablist" aria-label="Payment type filter">
+                <button type="button" role="tab" data-payment-tab="all" aria-selected="true" class="whitespace-nowrap border-b-[3px] border-[#C9151D] pb-2.5 text-sm font-bold text-[#C9151D]">All (<span data-tab-count="all">0</span>)</button>
+                <button type="button" role="tab" data-payment-tab="customer" aria-selected="false" class="whitespace-nowrap border-b-[3px] border-transparent pb-2.5 text-sm font-medium text-slate-600 hover:text-slate-900">Received from customer (<span data-tab-count="customer">0</span>)</button>
+                <button type="button" role="tab" data-payment-tab="contractor" aria-selected="false" class="whitespace-nowrap border-b-[3px] border-transparent pb-2.5 text-sm font-medium text-slate-600 hover:text-slate-900">Paid to contractors (<span data-tab-count="contractor">0</span>)</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-gutter-sm pt-1">
+              <input id="payment-history-search" type="search" placeholder="Search payments..." aria-label="Search payment history" class="h-9 min-w-[180px] flex-1 sm:flex-none sm:w-48 rounded-md border-border text-sm">
               <select id="payment-mode-filter" aria-label="Filter by payment mode" class="h-9 rounded-md border-border text-sm"><option value="">All payment modes</option><option>Online / UPI</option><option>Cash</option><option>Cheque</option></select>
               <select id="payment-contractor-filter" aria-label="Filter by contractor" class="h-9 rounded-md border-border text-sm"><option value="">All contractors</option></select>
               <select id="payment-category-filter" aria-label="Filter by category" class="h-9 rounded-md border-border text-sm"><option value="">All categories</option><option value="Customer">Customer receipts</option><option value="Unloading">Unloading</option><option value="Scaffolding">Scaffolding</option><option value="Installation">Installation</option><option value="Other">Other</option></select>
               <button id="reset-payment-filters" type="button" class="h-9 rounded-md border border-border bg-white px-3 text-sm font-medium text-slate-600 hover:bg-slate-50">Reset filters</button>
             </div>
           </div>
-          <div class="overflow-x-auto"><table class="w-full text-left"><thead class="bg-slate-50 text-caption-sm font-medium text-on-surface-muted"><tr><th class="p-gutter-md">Contractor / Payee</th><th class="p-gutter-md">Category</th><th class="p-gutter-md text-right">Amount</th><th class="p-gutter-md text-right">% of contract</th><th class="p-gutter-md">Payment date</th><th class="p-gutter-md">Payment mode</th><th class="p-gutter-md">Remarks</th><th class="p-gutter-md">Status</th></tr></thead><tbody id="payment-rows"></tbody><tfoot id="payment-history-total" class="border-t-2 border-border bg-slate-50"></tfoot></table></div>
+          <div id="payment-history-content" class="max-h-[540px] overflow-auto"></div>
+          <div id="payment-history-total" class="border-t-2 border-border bg-slate-50 px-gutter-lg py-gutter-md"></div>
         </section>
+
+        <dialog id="payment-detail-dialog" class="m-auto w-full max-w-md rounded-xl border border-border bg-white p-0 shadow-2xl backdrop:bg-on-surface/45" aria-labelledby="payment-detail-title">
+          <div class="flex items-center justify-between border-b border-border px-5 py-4">
+            <div><h3 id="payment-detail-title" class="font-body text-base font-semibold text-on-surface">Payment Details</h3><p id="payment-detail-subtitle" class="mt-0.5 text-caption-sm text-on-surface-muted"></p></div>
+            <button id="payment-detail-close" type="button" aria-label="Close payment details" class="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><span class="material-symbols-outlined text-[18px]">close</span></button>
+          </div>
+          <dl id="payment-detail-body" class="divide-y divide-border px-5 py-2 text-sm"></dl>
+          <div class="flex justify-end border-t border-border bg-slate-50 px-5 py-3"><button id="payment-detail-ok" type="button" class="h-9 rounded-lg border border-border bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-100">Close</button></div>
+        </dialog>
 
         <dialog id="paymentModal" class="payment-modal m-auto w-full max-w-xl max-h-[92vh] border-0 bg-transparent p-gutter-md" aria-labelledby="paymentModalTitle">
           <form id="payment-form" class="flex max-h-[88vh] w-full flex-col overflow-hidden rounded-xl border border-border bg-white shadow-2xl">
@@ -230,9 +261,20 @@
         </dialog>
       </section>
 
-      <section id="panel-audit" class="project-panel hidden bg-surface border border-border rounded-md overflow-x-auto">
-        <table class="w-full text-left"><thead class="bg-surface-subtle"><tr><th class="p-gutter-md">When</th><th class="p-gutter-md">Who</th><th class="p-gutter-md">Action</th><th class="p-gutter-md">Record</th></tr></thead><tbody id="audit-rows"></tbody></table>
+      <section id="panel-audit" class="project-panel hidden bg-surface border border-border rounded-md overflow-hidden">
+        <div id="audit-content" class="overflow-x-auto"></div>
       </section>
+
+      <dialog id="audit-detail-dialog" class="m-auto w-full max-w-2xl max-h-[88vh] rounded-xl border border-border bg-white p-0 shadow-2xl backdrop:bg-on-surface/45" aria-labelledby="audit-detail-title">
+        <div class="flex max-h-[88vh] flex-col overflow-hidden rounded-xl">
+          <header class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div><h3 id="audit-detail-title" class="font-body text-base font-semibold text-on-surface">Activity Details</h3><p id="audit-detail-subtitle" class="mt-0.5 text-caption-sm text-on-surface-muted"></p></div>
+            <button id="audit-detail-close" type="button" aria-label="Close activity details" class="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"><span class="material-symbols-outlined text-[18px]">close</span></button>
+          </header>
+          <div id="audit-detail-body" class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm"></div>
+          <footer class="flex shrink-0 justify-end border-t border-border bg-slate-50 px-5 py-3"><button id="audit-detail-ok" type="button" class="h-9 rounded-lg border border-border bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-100">Close</button></footer>
+        </div>
+      </dialog>
       </main>
     </div>
   </div>
